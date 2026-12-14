@@ -3,7 +3,7 @@ from io import BytesIO
 
 from openpyxl import load_workbook
 
-from bill_agent.excel import build_excel_bytes
+from bill_agent.excel import build_excel_bytes, build_review_report_bytes, review_download_disabled
 
 
 def _records():
@@ -35,3 +35,20 @@ def test_xlsx_sheets_headers_freeze_dates_amounts_summary_and_injection():
     assert rows["restaurant"] == (1, 105.0)
     assert rows["grocery"] == (1, 200.5)
     assert rows["Grand total"] == (2, 305.5)
+
+
+def test_review_report_has_signed_difference_warning_and_disabled_state():
+    review = [{"source_photo": "bill_02.png", "vendor": "=BAD()", "date": "12-12-2026", "subtotal": "557", "total": "587", "status": "needs_review", "review reason": "mismatch"}]
+    workbook = load_workbook(BytesIO(build_review_report_bytes(review)))
+    assert workbook.sheetnames == ["Review report", "Read me"]
+    report = workbook["Review report"]
+    assert [cell.value for cell in report[1]] == ["Bill", "Vendor", "Date", "Printed total", "Expected total", "Difference (signed)", "Possible cause (guess)", "What to check", "Confidence", "Your decision"]
+    assert report.freeze_panes == "A2"
+    assert report["D2"].value == 587.0
+    assert report["E2"].value == 557.0
+    assert report["F2"].value == 30.0
+    assert report["F2"].number_format == "0.00"
+    assert report["B2"].value == "'=BAD()"
+    assert "automatic guesses" in str(workbook["Read me"]["A2"].value)
+    assert review_download_disabled([])
+    assert not review_download_disabled(review)

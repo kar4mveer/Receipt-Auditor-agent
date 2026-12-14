@@ -96,3 +96,5 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - 2026-12-14: Excel export added with four formatted sheets, formula-text protection, user-selected categories, and a 20-bill upload limit with large-batch messaging.
 - 2026-12-14: The available debug folder contained no raw output for bill_06 or bill_12, so their specific Codex omission/null causes cannot be verified; the app now uses `uncategorized` and `Vendor not read` fallbacks.
 - 2026-12-14: Full test run after the category, filename, Excel, and upload-limit changes completed with `32 passed, 1 warning in 1.12s`.
+- 2026-12-14: Added rule-based review hints (guesses, not verified) and a review-only Excel; tested on 557 vs 587, 893 vs 913, 800 vs 846. No accuracy claimed.
+- 2026-12-14: Full test run after the review-hint and review-report changes completed with `37 passed, 1 warning in 2.67s`.

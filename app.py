@@ -15,6 +15,8 @@ import streamlit as st
 
 from bill_agent.codex_reader import CATEGORY_OPTIONS, CodexReader
 from bill_agent.excel import build_excel_bytes
+from bill_agent.excel import build_review_report_bytes, review_download_disabled
+from bill_agent.review import REVIEW_WARNING, suggest_causes
 from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
 from bill_agent.export import COLUMNS
@@ -22,7 +24,7 @@ from bill_agent.export import COLUMNS
 
 DISPLAY_AMOUNT_FIELDS = {"subtotal", "discount", "GST/tax", "tip", "rounding", "total"}
 RESULT_SUMMARY_FIELDS = {"date", "vendor", "category", "total"}
-RESULT_HIDDEN_FIELDS = {"status", "review reason", "source_photo", "image_bytes", *RESULT_SUMMARY_FIELDS}
+RESULT_HIDDEN_FIELDS = {"status", "review reason", "Possible cause (guess)", "source_photo", "image_bytes", "_cause_hints", *RESULT_SUMMARY_FIELDS}
 THUMBNAIL_LIMIT = 6
 
 st.set_page_config(page_title="Bill-to-Expense Agent", layout="wide")
@@ -150,6 +152,12 @@ def _display_value_rows(record: dict) -> list[dict[str, object]]:
                 pass
         rows.append(row)
     return rows
+
+
+def _review_hint_html(record: dict) -> str:
+    hints = record.get("_cause_hints") or suggest_causes(record)
+    items = "".join(f'<li><strong>{_safe_text(hint["cause"])}</strong><br><span>Check: {_safe_text(hint["check"])}</span> <em>({ _safe_text(hint["confidence"]) })</em></li>' for hint in hints)
+    return f'<div class="reason-box"><strong>Possible cause (guess)</strong><ul>{items}</ul><small><em>{_safe_text(REVIEW_WARNING)}</em></small></div>'
 
 
 def _sidebar() -> None:
@@ -280,6 +288,7 @@ if result:
                 with values_col:
                     if not verified:
                         st.markdown(f'<div class="reason-box"><strong>Review reason</strong><br>{_safe_text(row.get("review reason", ""))}</div>', unsafe_allow_html=True)
+                        st.markdown(_review_hint_html(row), unsafe_allow_html=True)
                     vendor = row.get("vendor", "") or "Vendor not read"
                     vendor_class = "vendor-missing" if not row.get("vendor", "") else ""
                     if current_category in {"", "uncategorized"}:
@@ -299,16 +308,21 @@ if result:
     result["expenses_csv"] = csv_bytes(accepted, COLUMNS)
     result["review_csv"] = csv_bytes(review, COLUMNS)
     result["excel_bytes"] = build_excel_bytes(accepted, review)
+    result["review_report_bytes"] = build_review_report_bytes(review)
 
     with st.container(border=True):
         st.markdown('<strong>Downloads</strong>', unsafe_allow_html=True)
-        download_col, review_download_col, excel_download_col = st.columns(3)
+        download_col, review_download_col, excel_download_col, review_report_col = st.columns(4)
         with download_col:
             st.download_button("Download verified bills CSV", result["expenses_csv"], "expenses.csv", "text/csv", width="stretch")
         with review_download_col:
             st.download_button("Download needs review CSV", result["review_csv"], "needs_review.csv", "text/csv", width="stretch")
         with excel_download_col:
             st.download_button("Download Excel (.xlsx)", result["excel_bytes"], "expenses.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+        with review_report_col:
+            if not review:
+                st.caption("No bills need review")
+            st.download_button("Download review report (.xlsx)", result["review_report_bytes"], "review_report.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch", disabled=review_download_disabled(review))
 else:
     st.markdown('<div class="empty-state"><h3>Drop 1-20 bill photos above to start</h3><p>We will scan, verify the math, and prepare reviewable CSVs.</p><div class="empty-points"><div class="empty-point"><strong>Math check</strong><br>Within Rs 1</div><div class="empty-point"><strong>Retries max 2</strong><br>Then review</div><div class="empty-point"><strong>Originals never changed</strong><br>Safe local workflow</div></div></div>', unsafe_allow_html=True)
 

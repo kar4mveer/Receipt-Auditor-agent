@@ -17,6 +17,7 @@ from typing import Callable, Iterable
 
 from .amounts import check_amounts
 from .export import COLUMNS, write_csv
+from .review import suggest_causes
 
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic"}
@@ -145,6 +146,7 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
     if currency.casefold() in {"rs", "rs.", "₹", "rupee", "rupees"}:
         currency = "INR"
     category = normalize_category(extracted.get("category", ""))
+    hints = suggest_causes(extracted) if status == "needs_review" else []
     record = {
         "source_photo": original_filename(source) if source is not None else "",
         "date": extracted.get("date", ""),
@@ -160,9 +162,12 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
         "payment method": extracted.get("payment_method", ""),
         "status": status,
         "review reason": reason,
+        "Possible cause (guess)": " | ".join(hint["cause"] for hint in hints),
     }
     if source is not None:
         record["_source_path"] = str(source)
+    if hints:
+        record["_cause_hints"] = hints
     return record
 
 

@@ -10,7 +10,7 @@ from typing import Iterable
 
 COLUMNS = [
     "source_photo", "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",
-    "rounding", "total", "currency", "payment method", "status", "review reason",
+    "rounding", "total", "currency", "payment method", "status", "review reason", "Possible cause (guess)",
 ]
 
 NUMERIC_COLUMNS = {"subtotal", "discount", "GST/tax", "tip", "rounding", "total"}
