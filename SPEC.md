@@ -59,7 +59,9 @@ subtotal - discount + tax + tip + rounding = total
 
 The comparison succeeds when the absolute difference is no more than Rs 1.00. The implementation must use decimal-safe monetary arithmetic and must document how a missing component is treated.
 
-For safety, a blank component needed by the selected check is not assumed to be zero. If it is not explicitly available or clearly printed as zero, the bill is insufficiently verifiable and goes to `needs_review.csv`.
+For safety, an amount component that is present but unreadable is not assumed to be zero. In the extraction contract, an omitted discount, tax, tip, or rounding line means the bill clearly does not show that line and is treated as numeric zero; an explicit `null` or blank value means it was expected but unreadable and routes to `needs_review.csv`.
+
+The extractor must combine printed CGST and SGST (and other printed tax components) into the single `tax` field expected by the validator. A discount is a reduction whether printed as a positive or negative number; validation subtracts its absolute value.
 
 For a tax-inclusive bill, the printed tax is informational and must not be added a second time. In that case, the validation base is the bill's already tax-inclusive subtotal (after discount, if the bill presents a separate discount), plus tip and rounding. If the bill's fields do not make clear whether subtotal already includes tax, route it to review instead of choosing an interpretation.
 

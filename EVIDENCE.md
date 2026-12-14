@@ -46,3 +46,6 @@ Do not fill this file with invented sample results, assumed accuracy rates, or c
 - 2026-12-14: `pytest -q` after the Codex reader and folder processor changes completed with `11 passed, 1 warning in 0.38s`.
 - The 11 passing tests include fake Codex response validation, UTF-8 stdin and required read-only Codex flags, two mismatch retries, review routing, duplicate flagging, and source-photo preservation checks.
 - No real bill image was processed and no live Codex extraction call was made during this build slice.
+- 2026-12-14: After debugging the sample-bill failure, `pytest -q` completed with `16 passed, 1 warning in 0.43s`.
+- The new passing regression tests cover the stated restaurant values (670, -67, 30.16, -0.16, 633), the stated grocery mismatch (821, 21, 850), the CGST+SGST-to-`tax` contract, optional-line zero handling, explicit unreadable values, and raw-reply debug saving.
+- 2026-12-14: No live `codex exec` call was made while debugging; all new reader tests used fake Codex responses.

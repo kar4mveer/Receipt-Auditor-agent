@@ -25,6 +25,28 @@ def test_reader_uses_utf8_stdin_and_safe_codex_flags(tmp_path):
     assert b"JSON only" in kwargs["input"]
 
 
+def test_prompt_names_validator_fields_and_tax_component_rule():
+    from bill_agent.codex_reader import build_prompt
+
+    prompt = build_prompt()
+    for field in ("subtotal", "discount", "tax", "tip", "rounding", "total"):
+        assert field in prompt
+    assert "CGST + SGST" in prompt
+    assert "numeric 0" in prompt
+
+
+def test_reader_debug_saves_raw_reply(tmp_path):
+    image = tmp_path / "bill.png"
+    image.write_bytes(b"fake")
+    debug_dir = tmp_path / "debug"
+
+    def fake_run(command, **kwargs):
+        return type("Result", (), {"returncode": 0, "stdout": b'{"total": "10"}'})()
+
+    CodexReader(executable="codex", runner=fake_run, debug_dir=debug_dir).read(image)
+    assert (debug_dir / "bill.attempt1.txt").read_text(encoding="utf-8") == '{"total": "10"}'
+
+
 def test_reader_rejects_non_json_and_unknown_keys(tmp_path):
     image = tmp_path / "bill.png"
     image.write_bytes(b"fake")

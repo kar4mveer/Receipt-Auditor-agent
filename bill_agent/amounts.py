@@ -32,7 +32,12 @@ def _money(value: object) -> Optional[Decimal]:
 
 
 def check_amounts(record: dict) -> AmountCheck:
-    """Check a fake extracted record without guessing missing amounts."""
+    """Check extracted amounts without changing numbers to force a match.
+
+    An omitted optional line means the bill does not show that line and is
+    safely treated as zero. An explicit null/blank means the line was present
+    or expected but unreadable, so the bill is not verifiable.
+    """
     total = _money(record.get("total"))
     if total is None:
         return AmountCheck(False, "insufficient_amounts_to_verify")
@@ -56,25 +61,22 @@ def check_amounts(record: dict) -> AmountCheck:
     if values["subtotal"] is None:
         return AmountCheck(False, "insufficient_amounts_to_verify")
 
-    # Blank components are not silently treated as zero: absence is not
-    # evidence that the bill contains no charge.
-    components_to_require = required if record.get("tax_inclusive") is not True else ("subtotal", "discount", "tip", "rounding")
-    for name in components_to_require:
-        raw = record.get(name)
-        if raw in (None, "") or values[name] is None:
+    for name in required[1:]:
+        if name not in record:
+            values[name] = Decimal("0")
+        elif record[name] in (None, "") or values[name] is None:
             return AmountCheck(False, "insufficient_amounts_to_verify")
 
-    # Tax is informational for tax-inclusive bills and is not part of the
-    # reconciliation equation.
-    values["tax"] = values["tax"] or Decimal("0")
+    # A discount is a reduction whether the bill prints it as 67 or -67.
+    discount = abs(values["discount"])
 
     if record.get("tax_inclusive") is True:
-        expected = values["subtotal"] - values["discount"] + values["tip"] + values["rounding"]
+        expected = values["subtotal"] - discount + values["tip"] + values["rounding"]
         reason_ok = "tax_inclusive_match"
     else:
         expected = (
             values["subtotal"]
-            - values["discount"]
+            - discount
             + values["tax"]
             + values["tip"]
             + values["rounding"]
