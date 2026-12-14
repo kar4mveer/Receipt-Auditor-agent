@@ -78,7 +78,8 @@ def test_folder_retries_mismatch_twice_and_reviews(tmp_path):
     class FakeReader:
         def read(self, path, mismatch=None):
             calls.append(mismatch)
-            return {"subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": "110"}
+            total = str(110 + len(calls) - 1)
+            return {"subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": total}
 
     progress = []
     process_folder(tmp_path, tmp_path / "expenses.csv", tmp_path / "review.csv", FakeReader(), progress.append)
@@ -87,6 +88,25 @@ def test_folder_retries_mismatch_twice_and_reviews(tmp_path):
     assert "expected 105" in calls[1]
     assert "expected 105" in calls[2]
     assert "needs_review" in progress[-1]
+    assert progress[-1].endswith("s)")
+
+
+def test_same_amount_retry_stops_early_and_reviews(tmp_path):
+    image = tmp_path / "bill.png"
+    image.write_bytes(b"fake")
+    calls = []
+
+    class FakeReader:
+        def read(self, path, mismatch=None):
+            calls.append(mismatch)
+            return {"subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": "110"}
+
+    progress = []
+    from bill_agent.codex_reader import process_folder
+
+    process_folder(tmp_path, tmp_path / "expenses.csv", tmp_path / "review.csv", FakeReader(), progress.append)
+    assert len(calls) == 2
+    assert progress[-1].endswith("s)")
 
 
 def test_review_keeps_values_and_uses_specific_reason_with_normalized_fields(tmp_path):

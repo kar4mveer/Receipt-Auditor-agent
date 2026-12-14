@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import html
 import mimetypes
+import time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -12,6 +13,9 @@ import streamlit as st
 
 from bill_agent.codex_reader import CATEGORY_OPTIONS, CodexReader
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
+
+
+DISPLAY_AMOUNT_FIELDS = {"subtotal", "discount", "GST/tax", "tip", "rounding", "total"}
 
 
 st.set_page_config(page_title="Bill-to-Expense Agent", layout="wide")
@@ -110,6 +114,17 @@ def _verified_total(rows: list[dict]) -> Decimal:
     return total
 
 
+def _display_value_rows(record: dict) -> list[dict[str, object]]:
+    rows = value_table_rows(record)
+    for row in rows:
+        if row["Field"] in DISPLAY_AMOUNT_FIELDS and row["Value"] not in (None, ""):
+            try:
+                row["Value"] = f"{Decimal(str(row['Value'])):.2f}"
+            except (InvalidOperation, ValueError):
+                pass
+    return rows
+
+
 st.markdown(SCAN_CSS, unsafe_allow_html=True)
 st.title("Bill-to-Expense Agent")
 st.caption("Local review tool for Indian restaurant, grocery, travel, and fuel bills.")
@@ -124,14 +139,18 @@ if st.button("Process", type="primary", disabled=not uploads):
         upload_images[f"{index:04d}_{safe_name}"] = uploaded.getvalue()
 
     scan_placeholder = st.empty()
-    current = {"name": "", "data": b""}
+    current = {"name": "", "data": b"", "started": 0.0}
 
     def show_step(path: Path, step: str) -> None:
         source_name = path.name
-        current["name"] = source_name.split("_", 1)[1] if "_" in source_name else source_name
+        display_name = source_name.split("_", 1)[1] if "_" in source_name else source_name
+        if display_name != current["name"]:
+            current["started"] = time.perf_counter()
+        current["name"] = display_name
         current["data"] = upload_images.get(source_name, b"")
         if current["data"]:
-            scan_placeholder.markdown(_scan_card(current["name"], current["data"], step), unsafe_allow_html=True)
+            elapsed = time.perf_counter() - current["started"]
+            scan_placeholder.markdown(_scan_card(current["name"], current["data"], f"{step} · {elapsed:.1f}s"), unsafe_allow_html=True)
 
     class UiReader:
         def __init__(self, reader: CodexReader):
@@ -192,7 +211,7 @@ if result:
                             unsafe_allow_html=True,
                         )
                 with values_col:
-                    st.table(value_table_rows(row))
+                    st.table(_display_value_rows(row))
 
     result["expenses_csv"] = csv_bytes(accepted, [
         "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",

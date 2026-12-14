@@ -1,7 +1,7 @@
 import csv
 import io
 
-from bill_agent.web import process_uploaded_files, value_table_rows
+from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
 
 
 class FakeUpload:
@@ -51,3 +51,10 @@ def test_value_table_rows_is_two_columns_and_hides_image_bytes():
         {"Field": "vendor", "Value": "Example"},
         {"Field": "total", "Value": "105"},
     ]
+
+
+def test_category_change_updates_download_csv_without_reprocessing():
+    result = process_uploaded_files([FakeUpload("bill.png")], reader=FakeReader())
+    result["accepted"][0]["category"] = "restaurant"
+    csv_text = csv_bytes(result["accepted"], ["category", "total"]).decode("utf-8")
+    assert "restaurant" in csv_text

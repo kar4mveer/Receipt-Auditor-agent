@@ -2,7 +2,7 @@
 
 ## Status
 
-The implementation, local web app, tests, and Windows test automation are present. Real bill-processing outcomes below are explicitly marked as user-reported; exact model identity for the real Codex runs was not recorded.
+The implementation, local web app, tests, and Windows test automation are present. Real bill-processing outcomes below are explicitly marked as user-reported.
 
 ## User-provided requirements
 
@@ -72,8 +72,8 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 
 ## Model and reasoning record
 
-- The application requests `model_reasoning_effort=low` for its Codex subprocess calls.
-- No explicit model name is configured in the application, and the model used by the user's real web runs was not recorded. No model name is invented here.
+- User reported building with `5.6 Luna Medium` in the Codex app.
+- The application's extraction calls use low reasoning (`model_reasoning_effort=low`). No other reasoning level is claimed.
 - This work session did not call `codex exec`.
 
 ## Code-review findings
@@ -82,3 +82,5 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - Fixed: file-based review CSV writing ignored custom columns, which could drop `source_photo`. Rows now use the selected fieldnames.
 - Fixed: blank category was left without an explicit user-choice path. The UI asks for exactly `restaurant`, `grocery`, `travel`, `fuel`, or `other`; unclear values are not guessed.
 - Documented, not changed: opt-in debug replies can contain bill data and remain on disk under ignored `outputs/codex_debug`; README warns to keep them private.
+- Speed fix: if a retry returns the same canonical amount values as the preceding read, processing stops retrying and routes the bill to review; terminal progress now includes elapsed seconds per bill.
+- 2026-12-14: Tests after the speed/category/display changes completed with `25 passed, 1 warning in 0.51s` (the warning remains the installed `anyio` plugin's `PytestRemovedIn10Warning`).

@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -155,10 +156,26 @@ def _mismatch_reason(check) -> str:
     return f"Expected {check.expected:.2f}, bill shows {check.actual:.2f} (difference {check.difference:.2f})"
 
 
+def _amount_signature(record: dict) -> tuple[str, ...]:
+    """Canonicalize amount fields so equivalent retry reads compare equal."""
+    fields = ("subtotal", "discount", "tax", "tip", "rounding", "total", "litres", "rate")
+    signature = []
+    for field in fields:
+        value = record.get(field, "")
+        try:
+            from decimal import Decimal
+
+            signature.append(str(Decimal(str(value))))
+        except (ValueError, TypeError, ArithmeticError):
+            signature.append(str(value))
+    return tuple(signature)
+
+
 def _process_images(images: list[Path], reader: CodexReader, progress: Callable[[str], None]) -> tuple[list[dict], list[dict]]:
     accepted, review = [], []
     seen: dict[str, Path] = {}
     for index, image_path in enumerate(images, start=1):
+        started = time.perf_counter()
         progress(f"[{index}/{len(images)}] {image_path.name}")
         duplicate = False
         try:
@@ -167,13 +184,14 @@ def _process_images(images: list[Path], reader: CodexReader, progress: Callable[
             seen.setdefault(digest, image_path)
         except OSError:
             review.append(_csv_record({}, "needs_review", "unreadable_photo", str(image_path)))
-            progress(f"  -> needs_review: unreadable_photo")
+            progress(f"  -> needs_review: unreadable_photo ({time.perf_counter() - started:.2f}s)")
             continue
 
         mismatch = None
         extracted = None
         last_extracted = {}
         reason = ""
+        previous_signature = None
         for attempt in range(3):
             try:
                 candidate = reader.read(image_path, mismatch)
@@ -186,6 +204,11 @@ def _process_images(images: list[Path], reader: CodexReader, progress: Callable[
             if check.ok:
                 extracted = candidate
                 break
+            signature = _amount_signature(candidate)
+            if previous_signature == signature:
+                reason = _mismatch_reason(check)
+                break
+            previous_signature = signature
             mismatch = f"expected {check.expected}, actual {check.actual}, difference {check.difference}"
             reason = _mismatch_reason(check)
             extracted = None
@@ -194,13 +217,13 @@ def _process_images(images: list[Path], reader: CodexReader, progress: Callable[
 
         if extracted is None:
             review.append(_csv_record(last_extracted, "needs_review", reason or "amount_mismatch_after_retries", str(image_path)))
-            progress(f"  -> needs_review: {reason or 'amount_mismatch_after_retries'}")
+            progress(f"  -> needs_review: {reason or 'amount_mismatch_after_retries'} ({time.perf_counter() - started:.2f}s)")
         elif duplicate:
             accepted.append(_csv_record(extracted, "duplicate_flag", "possible_duplicate", str(image_path)))
-            progress("  -> duplicate_flag: possible_duplicate")
+            progress(f"  -> duplicate_flag: possible_duplicate ({time.perf_counter() - started:.2f}s)")
         else:
             accepted.append(_csv_record(extracted, "accepted", source=str(image_path)))
-            progress("  -> accepted")
+            progress(f"  -> accepted ({time.perf_counter() - started:.2f}s)")
 
     return accepted, review
 
