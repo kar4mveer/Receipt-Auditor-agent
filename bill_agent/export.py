@@ -13,12 +13,13 @@ COLUMNS = [
 ]
 
 
-def write_csv(path: str | Path, records: Iterable[dict]) -> None:
+def write_csv(path: str | Path, records: Iterable[dict], columns: list[str] | None = None) -> None:
     """Write records with the specified schema; missing values stay blank."""
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
+        fieldnames = columns or COLUMNS
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         for record in records:
             row = {column: record.get(column, "") for column in COLUMNS}

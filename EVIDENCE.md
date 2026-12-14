@@ -43,3 +43,6 @@ Do not fill this file with invented sample results, assumed accuracy rates, or c
 - The warning was `PytestRemovedIn10Warning` from the installed `anyio` pytest plugin; it did not fail the tests.
 - The passing tests cover normal reconciliation, the Rs 1 tolerance, tax-inclusive bills without double-adding tax, fuel litres × rate, insufficient amounts, mismatches, required CSV columns, and blank missing CSV values.
 - Before the final passing run, one test exposed that blank amount components were being treated as zero. The implementation was corrected so missing formula components now return `insufficient_amounts_to_verify` instead of being guessed.
+- 2026-12-14: `pytest -q` after the Codex reader and folder processor changes completed with `11 passed, 1 warning in 0.38s`.
+- The 11 passing tests include fake Codex response validation, UTF-8 stdin and required read-only Codex flags, two mismatch retries, review routing, duplicate flagging, and source-photo preservation checks.
+- No real bill image was processed and no live Codex extraction call was made during this build slice.

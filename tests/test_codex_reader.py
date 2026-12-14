@@ -1,0 +1,77 @@
+import json
+from pathlib import Path
+
+from bill_agent.codex_reader import CodexReader, process_folder
+
+
+def test_reader_uses_utf8_stdin_and_safe_codex_flags(tmp_path):
+    image = tmp_path / "bill.png"
+    image.write_bytes(b"fake")
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return type("Result", (), {"returncode": 0, "stdout": json.dumps({"total": "10"}).encode()})()
+
+    result = CodexReader(executable="codex", runner=fake_run).read(image)
+    assert result["total"] == "10"
+    command, kwargs = calls[0]
+    assert "--image" in command and str(image) in command
+    assert "--skip-git-repo-check" in command
+    assert "--ephemeral" in command
+    assert "--sandbox" in command and "read-only" in command
+    assert "model_reasoning_effort=low" in command
+    assert isinstance(kwargs["input"], bytes)
+    assert b"JSON only" in kwargs["input"]
+
+
+def test_reader_rejects_non_json_and_unknown_keys(tmp_path):
+    image = tmp_path / "bill.png"
+    image.write_bytes(b"fake")
+
+    def bad_run(command, **kwargs):
+        return type("Result", (), {"returncode": 0, "stdout": b"not json"})()
+
+    try:
+        CodexReader(executable="codex", runner=bad_run).read(image)
+    except Exception as exc:
+        assert "valid_json" in str(exc)
+    else:
+        raise AssertionError("invalid JSON was accepted")
+
+
+def test_folder_retries_mismatch_twice_and_reviews(tmp_path):
+    image = tmp_path / "bill.png"
+    image.write_bytes(b"fake")
+    calls = []
+
+    class FakeReader:
+        def read(self, path, mismatch=None):
+            calls.append(mismatch)
+            return {"subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": "110"}
+
+    progress = []
+    process_folder(tmp_path, tmp_path / "expenses.csv", tmp_path / "review.csv", FakeReader(), progress.append)
+    assert len(calls) == 3
+    assert calls[0] is None
+    assert "expected 105" in calls[1]
+    assert "expected 105" in calls[2]
+    assert "needs_review" in progress[-1]
+
+
+def test_folder_flags_exact_duplicate_and_keeps_original(tmp_path):
+    first = tmp_path / "one.png"
+    second = tmp_path / "two.png"
+    first.write_bytes(b"same")
+    second.write_bytes(b"same")
+
+    class FakeReader:
+        def read(self, path, mismatch=None):
+            return {"subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": "105"}
+
+    progress = []
+    process_folder(tmp_path, tmp_path / "expenses.csv", tmp_path / "review.csv", FakeReader(), progress.append)
+    assert any("duplicate_flag" in line for line in progress)
+    assert first.read_bytes() == b"same"
+    assert second.read_bytes() == b"same"
+
