@@ -100,10 +100,8 @@ def sort_records(records: list[dict], sort_by: str) -> list[dict]:
         value = parse_bill_date(item[1].get("date"))
         return (value is None, value if value is not None else date.min, item[0])
 
-    def vendor_key(item):
-        value = str(item[1].get("vendor") or "").casefold()
-        return (not value, value, item[0])
-
+    if sort_by in {"Default", "Original order"}:
+        return [record for _, record in indexed]
     if sort_by == "Amount: low to high":
         indexed.sort(key=amount_key)
     elif sort_by == "Amount: high to low":
@@ -112,8 +110,6 @@ def sort_records(records: list[dict], sort_by: str) -> list[dict]:
         indexed.sort(key=lambda item: (date_key(item)[0], -(date_key(item)[1].toordinal()), item[0]))
     elif sort_by == "Date: oldest first":
         indexed.sort(key=date_key)
-    elif sort_by == "Vendor: A to Z":
-        indexed.sort(key=vendor_key)
     return [record for _, record in indexed]
 
 
@@ -128,6 +124,16 @@ def spend_by_category(records: Iterable[dict]) -> dict[str, Decimal]:
         if total is not None:
             totals[category] += total
     return {category: total for category, total in totals.items() if total != 0}
+
+
+def compact_spend_rows(records: Iterable[dict], max_rows: int = 6) -> list[tuple[str, Decimal]]:
+    """Return a compact, descending spend list with any remainder grouped as Other."""
+    totals = sorted(spend_by_category(records).items(), key=lambda item: (-item[1], item[0]))
+    if len(totals) <= max_rows:
+        return totals
+    keep = max(1, max_rows - 1)
+    other = sum((value for _, value in totals[keep:]), Decimal("0"))
+    return [*totals[:keep], ("Other", other)]
 
 
 def editor_overrides(records: list[dict], edited_rows: Iterable[dict], current: dict[str, str]) -> dict[str, str]:

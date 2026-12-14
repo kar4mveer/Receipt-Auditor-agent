@@ -10,12 +10,19 @@ def test_waiting_game_is_self_contained_with_start_stop_and_no_external_urls():
     html = build_game_html()
     assert 'id="start"' in html
     assert 'id="stop"' in html
+    assert 'id="restart"' in html
+    assert 'id="mute"' in html
     assert 'id="see-results"' in html
     assert 'id="continue-playing"' in html
     assert 'id="hide-game"' in html
     assert "function checkReady" in html
     assert "results-ready-marker" in html
     assert "requestAnimationFrame" in html
+    assert "Distance:" in html
+    assert "function playRoar" in html
+    assert "ROAR_MILESTONE=100" in html
+    assert "localStorage" in html and "safeRead" in html and "safeWrite" in html
+    assert "NEW RECORD!" in html and "First record set!" in html
     assert "http://" not in html
     assert "https://" not in html
 
@@ -43,3 +50,13 @@ def test_total_formatter_handles_int_float_and_string():
 
 def test_upload_limit_is_20():
     assert MAX_UPLOADS == 20
+
+
+def test_app_keeps_only_category_filter_and_four_sorts():
+    source = __import__("pathlib").Path("app.py").read_text(encoding="utf-8")
+    assert "Search vendor or filename" not in source
+    assert 'st.slider("Amount range"' not in source
+    assert 'st.date_input("Date range"' not in source
+    assert 'Vendor: A to Z' not in source
+    assert 'st.bar_chart' not in source
+    assert '"Filter by category"' in source

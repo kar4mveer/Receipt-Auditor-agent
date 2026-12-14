@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from bill_agent.ui_state import apply_category_overrides, filter_records, reset_run_state, sort_records, spend_by_category, stable_bill_id
+from bill_agent.ui_state import apply_category_overrides, compact_spend_rows, filter_records, reset_run_state, sort_records, spend_by_category, stable_bill_id
 
 
 def records():
@@ -43,13 +43,24 @@ def test_sort_options_are_stable_and_missing_values_go_last():
     assert [r["_bill_id"] for r in sort_records(rows, "Amount: high to low")] == ["b", "a", "c"]
     assert [r["_bill_id"] for r in sort_records(rows, "Date: newest first")] == ["b", "a", "c"]
     assert [r["_bill_id"] for r in sort_records(rows, "Date: oldest first")] == ["a", "b", "c"]
-    assert [r["_bill_id"] for r in sort_records(rows, "Vendor: A to Z")] == ["a", "b", "c"]
+    assert [r["_bill_id"] for r in sort_records(rows, "Default")] == ["a", "b", "c"]
 
 
 def test_spend_chart_totals_use_verified_edited_categories_only():
     rows = records()
     apply_category_overrides(rows, {"a": "grocery"})
     assert spend_by_category(rows) == {"grocery": Decimal("100")}
+
+
+def test_compact_spend_rows_sorts_and_groups_remainder():
+    rows = []
+    for index, category in enumerate(("restaurant", "grocery", "travel", "fuel", "other", "uncategorized")):
+        rows.append({"_bill_id": str(index), "category": category, "total": str(600 - index * 50), "status": "accepted"})
+    compact = compact_spend_rows(rows, max_rows=5)
+    assert len(compact) == 5
+    assert compact[0] == ("restaurant", Decimal("600"))
+    assert compact[-1][0] == "Other"
+    assert sum(value for _, value in compact) == sum(Decimal(str(600 - i * 50)) for i in range(6))
 
 
 def test_app_has_no_per_card_category_widget():

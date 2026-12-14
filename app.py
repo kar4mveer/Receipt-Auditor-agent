@@ -17,7 +17,7 @@ from bill_agent.codex_reader import CATEGORY_OPTIONS, CodexReader
 from bill_agent.excel import build_excel_bytes
 from bill_agent.excel import build_review_report_bytes, review_download_disabled
 from bill_agent.review import REVIEW_WARNING, suggest_causes
-from bill_agent.ui_state import CATEGORY_CHOICES, apply_category_overrides, amount_value, category_counts, editor_overrides, filter_records, parse_bill_date, reset_run_state, sort_records, spend_by_category, stable_bill_id
+from bill_agent.ui_state import CATEGORY_CHOICES, apply_category_overrides, category_counts, compact_spend_rows, editor_overrides, filter_records, reset_run_state, sort_records, stable_bill_id
 from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
 from bill_agent.export import COLUMNS
@@ -85,6 +85,10 @@ UI_CSS = """
 .empty-point { border: 1px solid #dbe3ee; border-radius: 10px; padding: .75rem; background: #f8fafc; color: #243044; font-size: .86rem; }
 .download-row { border-radius: 12px; padding: .65rem; background: #ffffff; color: #172033; box-shadow: 0 3px 14px rgba(31,41,55,.08); border: 1px solid #dbe3ee; }
 .footer { color: #64748b; text-align: center; font-size: .78rem; padding: 1.2rem 0 .3rem; }
+.spend-card { max-height:220px; overflow:hidden; border:1px solid #dbe3ee; border-radius:12px; padding:.65rem .8rem; background:#fff; color:#172033; box-shadow:0 3px 12px rgba(31,41,55,.07); margin:.35rem 0 1rem; }
+.spend-card h4 { margin:0; color:#172033; font-size:.95rem; } .spend-caption { color:#64748b; font-size:.75rem; margin:.1rem 0 .45rem; }
+.spend-row { display:flex; align-items:center; gap:.45rem; margin:.28rem 0; font-size:.78rem; } .spend-label { flex:0 0 110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; } .spend-track { flex:1; height:14px; border-radius:999px; background:#eaf3ff; overflow:hidden; } .spend-fill { height:100%; border-radius:999px; background:#2563eb; } .spend-amount { flex:0 0 92px; text-align:right; color:#172033; font-variant-numeric:tabular-nums; }
+@media (max-width: 800px) { .results-heading-row { display:block !important; } .results-controls { margin-top:.4rem; } }
 @media (max-width: 800px) { .thumb-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } .steps, .empty-points { grid-template-columns: 1fr 1fr; } }
 </style>
 """
@@ -292,45 +296,31 @@ if result:
     summary_html = [f'<div class="summary-card {kind}"><div class="icon">{_safe_text(icon)}</div><div class="label">{_safe_text(label)}</div><div class="value">{_safe_text(value)}</div><div class="caption">{_safe_text(caption)}</div></div>' for kind, icon, label, value, caption in cards]
     st.markdown(f'<div class="summary-grid">{"".join(summary_html)}</div>', unsafe_allow_html=True)
 
-    spend = spend_by_category(accepted)
-    if spend:
-        st.markdown("#### Spend by category")
-        st.bar_chart({category: float(total) for category, total in spend.items()})
+    spend_rows = compact_spend_rows(accepted)
+    if spend_rows:
+        largest = max(total for _, total in spend_rows)
+        chart_rows = "".join(
+            f'<div class="spend-row"><span class="spend-label">{_safe_text(category)}</span>'
+            f'<span class="spend-track"><span class="spend-fill" style="width:{float(total / largest * 100):.2f}%"></span></span>'
+            f'<span class="spend-amount">Rs {format_amount(total)}</span></div>'
+            for category, total in spend_rows
+        )
+        st.markdown(f'<div class="spend-card"><h4>Spend by category</h4><div class="spend-caption">Verified bills only</div>{chart_rows}</div>', unsafe_allow_html=True)
 
-    st.subheader("Results")
     run_id = st.session_state.get("game_run_id", "default")
-    with st.container(border=True):
-        st.markdown("**Filter and sort**")
-        search = st.text_input("Search vendor or filename", key=f"search_{run_id}")
-        status_filter = st.selectbox("Status", ["All", "Verified", "Needs review"], key=f"status_{run_id}")
+    heading_col, controls_col = st.columns([1, 2])
+    with heading_col:
+        st.subheader("Results")
+    with controls_col:
         counts = category_counts(all_records)
-        selected_categories = st.multiselect("Category", list(CATEGORY_CHOICES), format_func=lambda value: f"{value} ({counts.get(value, 0)})", key=f"categories_{run_id}")
-        totals = [amount_value(row.get("total")) for row in all_records]
-        totals = [value for value in totals if value is not None]
-        amount_range = None
-        if totals and min(totals) != max(totals):
-            selected_amounts = st.slider("Amount range", float(min(totals)), float(max(totals)), (float(min(totals)), float(max(totals))), step=0.01, key=f"amount_{run_id}")
-            amount_range = (Decimal(str(selected_amounts[0])), Decimal(str(selected_amounts[1])))
-        valid_dates = [parsed for parsed in (parse_bill_date(row.get("date")) for row in all_records) if parsed is not None]
-        date_range = None
-        date_filter_active = False
-        if valid_dates:
-            default_dates = (min(valid_dates), max(valid_dates))
-            selected_dates = st.date_input("Date range", value=default_dates, key=f"dates_{run_id}")
-            if isinstance(selected_dates, (tuple, list)) and len(selected_dates) == 2:
-                date_range = (selected_dates[0], selected_dates[1])
-                date_filter_active = date_range != default_dates
-            st.caption(f"{sum(parse_bill_date(row.get('date')) is None for row in all_records)} bills have no readable date")
-        else:
-            st.caption(f"{len(all_records)} bills have no readable date")
-        sort_by = st.selectbox("Sort by", ["Original order", "Amount: low to high", "Amount: high to low", "Date: newest first", "Date: oldest first", "Vendor: A to Z"], key=f"sort_{run_id}")
-        if st.button("Clear filters", key=f"clear_{run_id}"):
-            for key in (f"search_{run_id}", f"status_{run_id}", f"categories_{run_id}", f"amount_{run_id}", f"dates_{run_id}", f"sort_{run_id}"):
-                st.session_state.pop(key, None)
-            st.rerun()
+        filter_col, sort_col = st.columns(2)
+        with filter_col:
+            selected_categories = st.multiselect("Filter by category", list(CATEGORY_CHOICES), format_func=lambda value: f"{value} ({counts.get(value, 0)})", key=f"categories_{run_id}")
+        with sort_col:
+            sort_choice = st.selectbox("Sort by", ["Default", "Amount: low to high", "Amount: high to low", "Date: newest first", "Date: oldest first"], key=f"sort_{run_id}")
 
-    visible = filter_records(all_records, search, status_filter, set(selected_categories), amount_range, date_range, date_filter_active)
-    visible = sort_records(visible, sort_by)
+    visible = filter_records(all_records, categories=set(selected_categories))
+    visible = sort_records(visible, "Original order" if sort_choice == "Default" else sort_choice)
     st.caption(f"Showing {len(visible)} of {len(all_records)} bills")
 
     with st.expander("Edit categories", expanded=False):
