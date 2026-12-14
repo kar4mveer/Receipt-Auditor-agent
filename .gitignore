@@ -1,0 +1,31 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+
+# Local configuration
+.env
+.env.*
+
+# Real bills and generated outputs
+data/real_bills/
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.png
+data/**/*.heic
+data/**/*.pdf
+outputs/*
+!outputs/.gitkeep
+*.csv
+
+# Editors and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
