@@ -84,3 +84,4 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - Documented, not changed: opt-in debug replies can contain bill data and remain on disk under ignored `outputs/codex_debug`; README warns to keep them private.
 - Speed fix: if a retry returns the same canonical amount values as the preceding read, processing stops retrying and routes the bill to review; terminal progress now includes elapsed seconds per bill.
 - 2026-12-14: Tests after the speed/category/display changes completed with `25 passed, 1 warning in 0.51s` (the warning remains the installed `anyio` plugin's `PytestRemovedIn10Warning`).
+- 2026-12-14: UI polish updated the scanning view, summary cards, compact result cards, empty-field display, theme, and download row without changing extraction, validation, or CSV behavior.
