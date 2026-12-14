@@ -1,4 +1,4 @@
-# Agent Working Agreement
+# Receipt Auditor — Agent Working Agreement
 
 ## Current phase
 

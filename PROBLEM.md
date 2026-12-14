@@ -1,4 +1,4 @@
-# Bill-to-Expense Agent — Problem
+# Receipt Auditor — Problem
 
 ## User problem
 
@@ -23,7 +23,7 @@ The tool should read a bill photo, validate that the extracted monetary fields a
 
 ## Desired outcome
 
-For each readable bill, create one structured expense row with explicit status and review information. For unreadable bills or unresolved arithmetic mismatches, create a row in `needs_review.csv` with a reason. Flag possible duplicates for review.
+For each readable bill, create one structured expense row with explicit status and review information. For unreadable bills or unresolved arithmetic mismatches, create a row in `receipt_auditor_needs_review.csv` with a reason. Flag possible duplicates for review.
 
 ## Scope for this two-day build
 

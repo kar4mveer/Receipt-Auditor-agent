@@ -81,3 +81,23 @@ def test_app_keeps_only_category_filter_and_four_sorts():
     assert 'Vendor: A to Z' not in source
     assert 'st.bar_chart' not in source
     assert '"Filter by category"' in source
+
+
+def test_receipt_auditor_rename_contract():
+    from pathlib import Path
+
+    app_source = Path("app.py").read_text(encoding="utf-8")
+    assert 'page_title="Receipt Auditor"' in app_source
+    assert "Doesn\\'t just read receipts. Audits them." in app_source
+    assert "Bills ki photo daalo. Hisaab ready." in app_source
+    assert "Reads your receipts, checks the math, and flags what looks wrong." in app_source
+    for filename in (
+        "receipt_auditor_expenses.csv",
+        "receipt_auditor_needs_review.csv",
+        "receipt_auditor_expenses.xlsx",
+        "receipt_auditor_review_report.xlsx",
+    ):
+        assert filename in app_source
+    assert "Images are sent to Codex" in app_source
+    assert "Receipt Auditor tests" in Path(".github/workflows/tests.yml").read_text(encoding="utf-8")
+    assert "receipt-auditor-agent" in Path("README.md").read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
-# Bill-to-Expense Agent
+# Receipt Auditor
 
-A small Windows/Python tool for turning Indian bill photos into expense CSVs. It validates amounts, retries mismatches, flags duplicates, and sends uncertain records to review.
+A small Windows/Python tool for turning Indian bill photos into expense CSVs. Receipt Auditor validates amounts, retries mismatches, flags duplicates, and sends uncertain records to review. The repository name is `receipt-auditor-agent`.
 
 ## Setup
 
@@ -29,8 +29,8 @@ Upload up to 20 images, click Process, choose a category when needed, review the
 ```powershell
 python -m bill_agent.process_folder `
   --input-dir .\data\real_bills `
-  --expenses-csv .\outputs\expenses.csv `
-  --review-csv .\outputs\needs_review.csv `
+  --expenses-csv .\outputs\receipt_auditor_expenses.csv `
+  --review-csv .\outputs\receipt_auditor_needs_review.csv `
   --debug
 ```
 

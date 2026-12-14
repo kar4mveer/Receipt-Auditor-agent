@@ -1,2 +1,2 @@
-"""Safe, deterministic building blocks for bill-to-expense processing."""
+"""Safe, deterministic building blocks for Receipt Auditor."""
 

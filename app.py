@@ -1,4 +1,4 @@
-"""Local Streamlit UI for the Bill-to-Expense Agent."""
+"""Local Streamlit UI for Receipt Auditor."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ RESULT_SUMMARY_FIELDS = {"date", "vendor", "category", "total"}
 RESULT_HIDDEN_FIELDS = {"status", "review reason", "Possible cause (guess)", "source_photo", "image_bytes", "_cause_hints", *RESULT_SUMMARY_FIELDS}
 THUMBNAIL_LIMIT = 6
 
-st.set_page_config(page_title="Bill-to-Expense Agent", layout="wide")
+st.set_page_config(page_title="Receipt Auditor", layout="wide")
 
 UI_CSS = """
 <style>
@@ -39,6 +39,7 @@ UI_CSS = """
 .hero { border: 1px solid #cfe0ff; border-radius: 18px; padding: 1.25rem 1.4rem; margin-bottom: 1.2rem; color: #172033; background: linear-gradient(120deg, #eaf3ff 0%, #f6faff 55%, #eef6ff 100%); }
 .hero h1 { margin: 0; color: #172033; }
 .hero p { margin: .25rem 0 .9rem; color: #45556b; }
+.hero-tagline { margin: -.45rem 0 .9rem; color: #526071; }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 .step-chip { color: #24436d; background: rgba(255,255,255,.75); border: 1px solid #cfe0ff; border-radius: 999px; padding: .45rem .65rem; text-align: center; font-size: .84rem; font-weight: 700; }
 .thumb-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; margin: .5rem 0 1rem; }
@@ -168,17 +169,18 @@ def _review_hint_html(record: dict) -> str:
 
 def _sidebar() -> None:
     with st.sidebar:
+        st.markdown("## Receipt Auditor")
         st.markdown("## How it works")
         st.markdown("1. Upload bill photos\n2. Codex reads each bill\n3. Amounts are checked\n4. Download the CSVs")
         st.markdown("### Supported bills")
         st.markdown("Restaurant · Grocery · Travel · Fuel")
         st.markdown("### Privacy")
-        st.caption("Runs on localhost. Uploaded images are copied temporarily for processing; originals are never changed.")
+        st.caption("Images are sent to Codex. Runs on localhost; uploaded images are temporary and originals are never changed.")
 
 
 st.markdown(UI_CSS, unsafe_allow_html=True)
 _sidebar()
-st.markdown('<div class="hero"><h1>Bill-to-Expense Agent</h1><p>Turn bill photos into reviewable, validated expense records.</p><div class="steps"><div class="step-chip">1 · Upload</div><div class="step-chip">2 · Scan</div><div class="step-chip">3 · Verify</div><div class="step-chip">4 · Download</div></div></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><h1>Doesn\'t just read receipts. Audits them.</h1><p>Bills ki photo daalo. Hisaab ready.</p><div class="hero-tagline">Reads your receipts, checks the math, and flags what looks wrong.</div><div class="steps"><div class="step-chip">1 · Upload</div><div class="step-chip">2 · Scan</div><div class="step-chip">3 · Verify</div><div class="step-chip">4 · Download</div></div></div>', unsafe_allow_html=True)
 st.info("Images are sent to Codex for extraction. Use this app only on localhost and do not upload bills you are not authorized to process.")
 
 uploads = st.file_uploader("Upload bill images", type=["jpg", "jpeg", "png", "webp", "bmp", "heic"], accept_multiple_files=True)
@@ -365,15 +367,15 @@ if result:
         st.caption("Downloads include all bills. Filters and sorting only change what is shown here.")
         download_col, review_download_col, excel_download_col, review_report_col = st.columns(4)
         with download_col:
-            st.download_button("Download verified bills CSV", result["expenses_csv"], "expenses.csv", "text/csv", width="stretch")
+            st.download_button("Download verified bills CSV", result["expenses_csv"], "receipt_auditor_expenses.csv", "text/csv", width="stretch")
         with review_download_col:
-            st.download_button("Download needs review CSV", result["review_csv"], "needs_review.csv", "text/csv", width="stretch")
+            st.download_button("Download needs review CSV", result["review_csv"], "receipt_auditor_needs_review.csv", "text/csv", width="stretch")
         with excel_download_col:
-            st.download_button("Download Excel (.xlsx)", result["excel_bytes"], "expenses.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+            st.download_button("Download Excel (.xlsx)", result["excel_bytes"], "receipt_auditor_expenses.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
         with review_report_col:
             if not review:
                 st.caption("No bills need review")
-            st.download_button("Download review report (.xlsx)", result["review_report_bytes"], "review_report.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch", disabled=review_download_disabled(review))
+                st.download_button("Download review report (.xlsx)", result["review_report_bytes"], "receipt_auditor_review_report.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch", disabled=review_download_disabled(review))
 else:
     st.markdown('<div class="empty-state"><h3>Drop 1-20 bill photos above to start</h3><p>We will scan, verify the math, and prepare reviewable CSVs.</p><div class="empty-points"><div class="empty-point"><strong>Math check</strong><br>Within Rs 1</div><div class="empty-point"><strong>Retries max 2</strong><br>Then review</div><div class="empty-point"><strong>Originals never changed</strong><br>Safe local workflow</div></div></div>', unsafe_allow_html=True)
 

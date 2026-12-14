@@ -1,4 +1,4 @@
-# Bill-to-Expense Agent — Specification
+# Receipt Auditor — Specification
 
 ## Inputs
 
@@ -27,7 +27,7 @@ Rules:
 
 ### Review CSV
 
-`needs_review.csv` contains records that could not be safely accepted, including at least:
+`receipt_auditor_needs_review.csv` contains records that could not be safely accepted, including at least:
 
 - A stable source-photo reference or filename.
 - Any fields extracted with sufficient confidence to be useful.
@@ -44,8 +44,8 @@ The review output must not replace or alter the original photo.
 3. Normalize monetary values without losing the original meaning of the bill.
 4. Check whether the amount components reconcile with the stated total, allowing for the bill’s explicit rounding field and the chosen currency precision.
 5. If amounts do not match, retry extraction/validation up to two times.
-6. If the mismatch remains, write the record to `needs_review.csv` with the mismatch reason.
-7. If the photo is unreadable, write it to `needs_review.csv` with `unreadable_photo` or a more specific reason.
+6. If the mismatch remains, write the record to `receipt_auditor_needs_review.csv` with the mismatch reason.
+7. If the photo is unreadable, write it to `receipt_auditor_needs_review.csv` with `unreadable_photo` or a more specific reason.
 8. Check for possible duplicates and flag them; do not silently discard either source photo.
 9. Export accepted records to the main CSV.
 
@@ -59,7 +59,7 @@ subtotal - discount + tax + tip + rounding = total
 
 The comparison succeeds when the absolute difference is no more than Rs 1.00. The implementation must use decimal-safe monetary arithmetic and must document how a missing component is treated.
 
-For safety, an amount component that is present but unreadable is not assumed to be zero. In the extraction contract, an omitted discount, tax, tip, or rounding line means the bill clearly does not show that line and is treated as numeric zero; an explicit `null` or blank value means it was expected but unreadable and routes to `needs_review.csv`.
+For safety, an amount component that is present but unreadable is not assumed to be zero. In the extraction contract, an omitted discount, tax, tip, or rounding line means the bill clearly does not show that line and is treated as numeric zero; an explicit `null` or blank value means it was expected but unreadable and routes to `receipt_auditor_needs_review.csv`.
 
 The extractor must combine printed CGST and SGST (and other printed tax components) into the single `tax` field expected by the validator. A discount is a reduction whether printed as a positive or negative number; validation subtracts its absolute value.
 
@@ -71,9 +71,9 @@ For fuel slips, when both litres and rate are printed, validate the printed fuel
 litres × rate = total
 ```
 
-within Rs 1.00. If fuel litres/rate are absent, or if other charges make the amount ambiguous, use the normal formula only when its components are sufficiently explicit; otherwise route the bill to `needs_review.csv`.
+within Rs 1.00. If fuel litres/rate are absent, or if other charges make the amount ambiguous, use the normal formula only when its components are sufficiently explicit; otherwise route the bill to `receipt_auditor_needs_review.csv`.
 
-If there is not enough information to perform a reliable check, route the bill to `needs_review.csv` with a specific reason such as `insufficient_amounts_to_verify`.
+If there is not enough information to perform a reliable check, route the bill to `receipt_auditor_needs_review.csv` with a specific reason such as `insufficient_amounts_to_verify`.
 
 ## Safety rules
 
@@ -96,7 +96,7 @@ The implementation will be considered successful when a test set demonstrates th
 - Default currency to INR according to the documented rule.
 - Correctly accept bills whose amounts reconcile.
 - Detect an intentional mismatch and perform no more than two retries before review.
-- Route an unreadable image to `needs_review.csv` with a useful reason.
+- Route an unreadable image to `receipt_auditor_needs_review.csv` with a useful reason.
 - Flag a possible duplicate without deleting or altering either original photo.
 - Leave every original photo unchanged and in its original location.
 - Produce deterministic, inspectable output suitable for manual review.
