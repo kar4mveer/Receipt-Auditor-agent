@@ -2,6 +2,8 @@
 
 Audit scope: `app.py`, amount validation, Codex response validation/retry flow, CSV/Excel exporters, UI state helpers, and `tests/`. Severe, risky, and medium findings below were fixed after the initial audit.
 
+Current release posture: the project is locally runnable on Windows with dependencies from `requirements.txt` and `python -m streamlit run app.py --server.address localhost`. No hosted URL or independently observed GitHub Actions run is claimed.
+
 ## Critical / High
 
 ### H1 — Non-finite amounts can crash validation or bypass the intended review reason
