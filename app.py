@@ -214,7 +214,7 @@ if st.button("Process", type="primary", disabled=not uploads):
     render_thumbnails()
     game_placeholder = st.empty()
     with game_placeholder:
-        st.components.v1.html(build_game_html(), height=335, scrolling=False)
+        st.components.v1.html(build_game_html(), height=290, scrolling=False)
     with st.status("Processing bills…", expanded=False):
         result = process_uploaded_files(uploads, reader=UiReader(CodexReader()), progress=progress)
     game_placeholder.empty()

@@ -22,6 +22,9 @@ def test_game_has_reset_controls_lion_and_spawn_gap_contract():
     assert "FIRST_OBSTACLE_DELAY = 1.5" in html
     assert "drawLion" in html
     assert "Game over - press Restart" in html
+    assert "function startFreshRun" in html
+    assert "restartButton.addEventListener('click', startFreshRun)" in html
+    assert "if (gameOver) startFreshRun()" in html
 
 
 def test_total_formatter_handles_int_float_and_string():
