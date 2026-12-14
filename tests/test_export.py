@@ -14,3 +14,24 @@ def test_csv_has_required_columns_and_blank_missing_values(tmp_path):
     assert rows[0]["currency"] == ""
     assert rows[0]["total"] == "100"
 
+
+def test_csv_preserves_numeric_negative_values_but_escapes_text_formulas(tmp_path):
+    destination = tmp_path / "safe.csv"
+    write_csv(destination, [{"vendor": "=HYPERLINK(\"http://bad\")", "rounding": "-0.16", "total": "105"}])
+
+    with destination.open(newline="", encoding="utf-8") as handle:
+        row = next(csv.DictReader(handle))
+
+    assert row["vendor"].startswith("'=HYPERLINK")
+    assert row["rounding"] == "-0.16"
+
+
+def test_review_csv_keeps_custom_source_photo_column(tmp_path):
+    destination = tmp_path / "review.csv"
+    write_csv(destination, [{"source_photo": "bill.png", "vendor": "Example", "status": "needs_review"}], columns=["source_photo", *COLUMNS])
+
+    with destination.open(newline="", encoding="utf-8") as handle:
+        row = next(csv.DictReader(handle))
+
+    assert row["source_photo"] == "bill.png"
+

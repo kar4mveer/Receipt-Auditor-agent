@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Iterable
 
@@ -11,6 +12,24 @@ COLUMNS = [
     "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",
     "rounding", "total", "currency", "payment method", "status", "review reason",
 ]
+
+NUMERIC_COLUMNS = {"subtotal", "discount", "GST/tax", "tip", "rounding", "total"}
+
+
+def safe_csv_value(value: object, column: str) -> object:
+    """Prevent spreadsheet formula execution while preserving numeric fields."""
+    if value is None:
+        return ""
+    text = str(value)
+    if not text or text[0] not in "=+-@":
+        return value
+    if column in NUMERIC_COLUMNS:
+        try:
+            Decimal(text)
+            return value
+        except InvalidOperation:
+            pass
+    return "'" + text
 
 
 def write_csv(path: str | Path, records: Iterable[dict], columns: list[str] | None = None) -> None:
@@ -22,6 +41,6 @@ def write_csv(path: str | Path, records: Iterable[dict], columns: list[str] | No
         writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         for record in records:
-            row = {column: record.get(column, "") for column in COLUMNS}
+            row = {column: safe_csv_value(record.get(column, ""), column) for column in fieldnames}
             writer.writerow(row)
 

@@ -33,6 +33,14 @@ def test_prompt_names_validator_fields_and_tax_component_rule():
         assert field in prompt
     assert "CGST + SGST" in prompt
     assert "numeric 0" in prompt
+    assert "restaurant, grocery, travel, fuel, other" in prompt
+
+
+def test_category_is_normalized_to_allowed_value():
+    from bill_agent.codex_reader import _csv_record
+
+    assert _csv_record({"category": "Restaurant"}, "accepted")["category"] == "restaurant"
+    assert _csv_record({"category": "unknown place"}, "accepted")["category"] == ""
 
 
 def test_reader_debug_saves_raw_reply(tmp_path):

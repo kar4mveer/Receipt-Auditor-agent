@@ -18,6 +18,7 @@ from .export import COLUMNS, write_csv
 
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic"}
+CATEGORY_OPTIONS = ("restaurant", "grocery", "travel", "fuel", "other")
 EXTRACTED_FIELDS = {
     "date", "vendor", "category", "subtotal", "discount", "tax", "tip",
     "rounding", "total", "currency", "payment_method", "tax_inclusive",
@@ -65,6 +66,8 @@ is shown but unreadable, include that field as null so the bill goes to review. 
 or negative discount is a reduction; preserve its printed sign. Combine CGST + SGST (and any
 other printed tax components) into the single numeric tax field; do not invent cgst or sgst keys.
 For tax-inclusive bills, set tax_inclusive to true when clearly printed or otherwise unambiguous.
+Category must be exactly one of: restaurant, grocery, travel, fuel, other. If the category is not
+clear, omit category and let the user choose it; never infer it from a vendor name.
 For fuel, include litres and rate when both are printed. Keep numeric values as JSON numbers or
 numeric strings. Do not add commentary, markdown, or extra keys. Missing non-amount fields may be
 omitted and will be exported blank.
@@ -123,10 +126,13 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
     currency = str(extracted.get("currency", "INR") or "INR").strip()
     if currency.casefold() in {"rs", "rs.", "₹", "rupee", "rupees"}:
         currency = "INR"
+    category = str(extracted.get("category", "") or "").strip().casefold()
+    if category not in CATEGORY_OPTIONS:
+        category = ""
     record = {
         "date": extracted.get("date", ""),
         "vendor": extracted.get("vendor", ""),
-        "category": extracted.get("category", ""),
+        "category": category,
         "subtotal": extracted.get("subtotal", ""),
         "discount": discount,
         "GST/tax": extracted.get("tax", ""),

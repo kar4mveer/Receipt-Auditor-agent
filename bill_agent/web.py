@@ -11,8 +11,8 @@ import tempfile
 from pathlib import Path
 from typing import Callable, Iterable
 
-from .codex_reader import CodexReader, _process_images
-from .export import COLUMNS, write_csv
+from .codex_reader import CATEGORY_OPTIONS, CodexReader, _process_images
+from .export import COLUMNS, safe_csv_value
 
 
 def process_uploaded_files(uploaded_files: Iterable[object], reader: CodexReader | None = None, progress: Callable[[str], None] = lambda _message: None) -> dict:
@@ -32,11 +32,6 @@ def process_uploaded_files(uploaded_files: Iterable[object], reader: CodexReader
 
         active_reader = reader or CodexReader()
         accepted, review = _process_images(paths, active_reader, progress)
-        expenses_buffer = io.StringIO(newline="")
-        review_buffer = io.StringIO(newline="")
-        write_csv_to_stream(expenses_buffer, accepted, COLUMNS)
-        write_csv_to_stream(review_buffer, review, ["source_photo", *COLUMNS])
-
         for record in [*accepted, *review]:
             source = record.get("source_photo", "")
             if source in image_bytes:
@@ -46,9 +41,15 @@ def process_uploaded_files(uploaded_files: Iterable[object], reader: CodexReader
         return {
             "accepted": accepted,
             "review": review,
-            "expenses_csv": expenses_buffer.getvalue().encode("utf-8"),
-            "review_csv": review_buffer.getvalue().encode("utf-8"),
+            "expenses_csv": csv_bytes(accepted, COLUMNS),
+            "review_csv": csv_bytes(review, ["source_photo", *COLUMNS]),
         }
+
+
+def csv_bytes(records: Iterable[dict], columns: list[str]) -> bytes:
+    stream = io.StringIO(newline="")
+    write_csv_to_stream(stream, records, columns)
+    return stream.getvalue().encode("utf-8")
 
 
 def write_csv_to_stream(stream: io.StringIO, records: Iterable[dict], columns: list[str]) -> None:
@@ -57,7 +58,7 @@ def write_csv_to_stream(stream: io.StringIO, records: Iterable[dict], columns: l
     writer = csv.DictWriter(stream, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
     for record in records:
-        writer.writerow({column: record.get(column, "") for column in columns})
+        writer.writerow({column: safe_csv_value(record.get(column, ""), column) for column in columns})
 
 
 def value_table_rows(record: dict) -> list[dict[str, object]]:
@@ -67,4 +68,9 @@ def value_table_rows(record: dict) -> list[dict[str, object]]:
         for key, value in record.items()
         if key != "image_bytes"
     ]
+
+
+def set_category(record: dict, category: str) -> None:
+    if category in CATEGORY_OPTIONS:
+        record["category"] = category
 

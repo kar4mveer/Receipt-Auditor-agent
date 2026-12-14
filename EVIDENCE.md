@@ -2,7 +2,7 @@
 
 ## Status
 
-Scaffold and the first build slice have been implemented using fake extracted records only. No OCR or real bill photos have been processed.
+The implementation, local web app, tests, and Windows test automation are present. Real bill-processing outcomes below are explicitly marked as user-reported; exact model identity for the real Codex runs was not recorded.
 
 ## User-provided requirements
 
@@ -54,3 +54,31 @@ Do not fill this file with invented sample results, assumed accuracy rates, or c
 - Fix: review rows now retain the last extracted values; mismatch reasons include formatted expected amount, bill amount, and difference. Currency `Rs` is normalized to `INR`, and exported discounts are positive.
 - 2026-12-14: Full `pytest -q` after the fix completed with `20 passed, 1 warning in 0.35s`.
 - The new tests verify review values and CSV retention, the specific mismatch reason, `Rs`/`INR` normalization, positive discounts, and the two-column image-side value table.
+- 2026-12-14: User reported that both sample bills work in the real web app after the review-value fix.
+
+## Eight-stage delivery record
+
+The original request names nine work labels (Understand, Plan, Scaffold, Build, Test, Debug, Review, Release, and Automate); all nine are recorded here so none is omitted.
+
+- Understand — complete from the user's bill types, volume, CSV fields, retry policy, and photo-safety requirements.
+- Plan — complete in `PROBLEM.md`, `SPEC.md`, and `AGENTS.md`.
+- Scaffold — complete: Python package, tests, requirements, folders, `.gitignore`, and Git repository.
+- Build — complete for amount checks, CSV export, Codex image wrapper, folder processing, and Streamlit UI.
+- Test — complete for the current code: `pytest -q` reported `23 passed, 1 warning in 0.44s`; `py_compile` completed without an error. The warning is the installed `anyio` plugin's `PytestRemovedIn10Warning`.
+- Debug — complete for the reported review-value/category issues; the user reported both sample bills then worked in the real web app.
+- Review — complete for this pass: serious findings fixed were CSV formula-injection exposure and loss of the custom `source_photo` review column. Category ambiguity now prompts for a user choice. No live Codex call was made during this review.
+- Release — not performed; there is no packaged release or deployment evidence.
+- Automate — complete for CI: `.github/workflows/tests.yml` installs `requirements.txt` on Windows and runs `pytest -q` on every push. No CI run result is recorded yet.
+
+## Model and reasoning record
+
+- The application requests `model_reasoning_effort=low` for its Codex subprocess calls.
+- No explicit model name is configured in the application, and the model used by the user's real web runs was not recorded. No model name is invented here.
+- This work session did not call `codex exec`.
+
+## Code-review findings
+
+- Fixed: CSV fields originating from bill text could be interpreted as spreadsheet formulas. Export now prefixes dangerous text with an apostrophe while preserving numeric amount fields.
+- Fixed: file-based review CSV writing ignored custom columns, which could drop `source_photo`. Rows now use the selected fieldnames.
+- Fixed: blank category was left without an explicit user-choice path. The UI asks for exactly `restaurant`, `grocery`, `travel`, `fuel`, or `other`; unclear values are not guessed.
+- Documented, not changed: opt-in debug replies can contain bill data and remain on disk under ignored `outputs/codex_debug`; README warns to keep them private.
