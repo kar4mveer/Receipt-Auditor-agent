@@ -13,10 +13,13 @@ from pathlib import Path
 import streamlit as st
 
 from bill_agent.codex_reader import CATEGORY_OPTIONS, CodexReader
+from bill_agent.ui import build_game_html, elapsed_seconds
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
 
 
 DISPLAY_AMOUNT_FIELDS = {"subtotal", "discount", "GST/tax", "tip", "rounding", "total"}
+RESULT_SUMMARY_FIELDS = {"date", "vendor", "category", "total"}
+RESULT_HIDDEN_FIELDS = {"status", "review reason", "source_photo", "image_bytes", *RESULT_SUMMARY_FIELDS}
 THUMBNAIL_LIMIT = 6
 
 st.set_page_config(page_title="Bill-to-Expense Agent", layout="wide")
@@ -47,7 +50,7 @@ UI_CSS = """
 @keyframes scan-up-down { from { top: 0; } to { top: calc(100% - 3px); } }
 @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
 .more-label { align-self: center; color: #526071; font-weight: 700; text-align: center; }
-.summary-card { min-height: 118px; border-radius: 14px; padding: .85rem 1rem; background: #ffffff; color: #172033; box-shadow: 0 4px 16px rgba(31,41,55,.09); border: 1px solid #dbe3ee; }
+.summary-card { height: 128px; box-sizing: border-box; border-radius: 14px; padding: .85rem 1rem; background: #ffffff; color: #172033; box-shadow: 0 4px 16px rgba(31,41,55,.09); border: 1px solid #dbe3ee; }
 .summary-card.processed { border-top: 4px solid #2563eb; }
 .summary-card.verified { border-top: 4px solid #16a34a; }
 .summary-card.review { border-top: 4px solid #d97706; }
@@ -59,8 +62,8 @@ UI_CSS = """
 .result-card { border-radius: 14px; padding: .9rem; background: #ffffff; color: #172033; box-shadow: 0 3px 14px rgba(31,41,55,.08); border: 1px solid #dbe3ee; margin-bottom: .85rem; }
 .result-header { display: flex; align-items: center; justify-content: space-between; gap: .7rem; margin-bottom: .75rem; color: #172033; }
 .result-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.result-frame { height: 260px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f1f5f9; border-radius: 9px; }
-.result-frame img { width: 100%; height: 260px; object-fit: contain; display: block; }
+.result-frame { width: fit-content; max-width: 100%; height: auto; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; background: #f1f5f9; border-radius: 9px; }
+.result-frame img { max-width: 100%; max-height: 260px; width: auto; height: auto; object-fit: contain; display: block; }
 .badge { display: inline-block; border-radius: 999px; padding: .25rem .7rem; font-weight: 700; white-space: nowrap; }
 .verified-badge { color: #116329; background: #d9f7df; }
 .review-badge { color: #8a5700; background: #fff0c2; }
@@ -130,6 +133,8 @@ def _verified_total(rows: list[dict]) -> Decimal:
 def _display_value_rows(record: dict) -> list[dict[str, object]]:
     rows = []
     for row in value_table_rows(record):
+        if row["Field"] in RESULT_HIDDEN_FIELDS:
+            continue
         if row["Value"] in (None, ""):
             continue
         if row["Field"] in DISPLAY_AMOUNT_FIELDS:
@@ -180,7 +185,7 @@ if st.button("Process", type="primary", disabled=not uploads):
         if key != current["key"]:
             current["started"] = time.perf_counter()
         current["key"] = key
-        elapsed = time.perf_counter() - current["started"]
+        elapsed = elapsed_seconds(current["started"], time.perf_counter())
         states[key] = {"label": f"scanning · {elapsed:.1f}s", "class": "scanning"}
         render_thumbnails()
 
@@ -197,14 +202,23 @@ if st.button("Process", type="primary", disabled=not uploads):
     def progress(message: str) -> None:
         match = re.search(r"\]\s+(\S+)", message) if message.startswith("[") else None
         if match and match.group(1) in states:
-            current["key"] = match.group(1)
+            key = match.group(1)
+            if key != current["key"]:
+                current["started"] = time.perf_counter()
+            current["key"] = key
         if message.startswith("  ->") and current["key"]:
             states[current["key"]] = {"label": "Needs review", "class": "review"} if "needs_review" in message else {"label": "Verified", "class": "verified"}
         render_thumbnails()
 
     render_thumbnails()
+    game_placeholder = st.empty()
+    with game_placeholder:
+        st.components.v1.html(build_game_html(), height=255, scrolling=False)
     with st.status("Processing bills…", expanded=False):
         result = process_uploaded_files(uploads, reader=UiReader(CodexReader()), progress=progress)
+    game_placeholder.empty()
+    st.success("Results are ready")
+    st.toast("Results are ready")
     current["key"] = None
     render_thumbnails()
     st.session_state["bill_result"] = result
@@ -245,15 +259,17 @@ if result:
                 with values_col:
                     if not verified:
                         st.markdown(f'<div class="reason-box"><strong>Review reason</strong><br>{_safe_text(row.get("review reason", ""))}</div>', unsafe_allow_html=True)
-                    st.table(_display_value_rows(row))
+                    summary_text = f'<div style="color:#172033;margin-bottom:.45rem"><strong>{_safe_text(row.get("date", ""))}</strong><br><span style="color:#526071">{_safe_text(row.get("vendor", ""))}</span><br><strong>Total: {_safe_text(row.get("total", ""))}</strong></div>'
+                    st.markdown(summary_text, unsafe_allow_html=True)
                     st.selectbox(
                         "Category",
                         category_options,
                         index=category_options.index(current_category) if current_category in category_options else 0,
                         format_func=lambda value: "Choose a category…" if value == "" else value,
                         key=category_key,
-                        label_visibility="collapsed",
                     )
+                    with st.expander("Details", expanded=False):
+                        st.table(_display_value_rows(row))
 
     result["expenses_csv"] = csv_bytes(accepted, [
         "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",
