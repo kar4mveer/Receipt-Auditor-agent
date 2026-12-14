@@ -81,6 +81,43 @@ def test_folder_retries_mismatch_twice_and_reviews(tmp_path):
     assert "needs_review" in progress[-1]
 
 
+def test_review_keeps_values_and_uses_specific_reason_with_normalized_fields(tmp_path):
+    image = tmp_path / "wrong.png"
+    image.write_bytes(b"fake")
+
+    class FakeReader:
+        def read(self, path, mismatch=None):
+            return {
+                "date": "2026-12-14",
+                "vendor": "Sample Grocery",
+                "subtotal": "821",
+                "discount": "-21",
+                "currency": "Rs",
+                "total": "850",
+            }
+
+    from bill_agent.web import process_uploaded_files
+
+    class Upload:
+        name = "wrong.png"
+
+        def getvalue(self):
+            return b"fake"
+
+    result = process_uploaded_files([Upload()], reader=FakeReader())
+    row = result["review"][0]
+    assert row["date"] == "2026-12-14"
+    assert row["vendor"] == "Sample Grocery"
+    assert row["subtotal"] == "821"
+    assert row["discount"] == "21"
+    assert row["currency"] == "INR"
+    assert row["total"] == "850"
+    assert row["review reason"] == "Expected 800.00, bill shows 850.00 (difference 50.00)"
+    csv_text = result["review_csv"].decode("utf-8")
+    assert "Sample Grocery" in csv_text
+    assert "Expected 800.00, bill shows 850.00 (difference 50.00)" in csv_text
+
+
 def test_folder_flags_exact_duplicate_and_keeps_original(tmp_path):
     first = tmp_path / "one.png"
     second = tmp_path / "two.png"

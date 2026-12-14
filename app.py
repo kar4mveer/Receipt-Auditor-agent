@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from bill_agent.web import process_uploaded_files
+from bill_agent.web import process_uploaded_files, value_table_rows
 
 
 st.set_page_config(page_title="Bill-to-Expense Agent", layout="wide")
@@ -45,7 +45,7 @@ if result:
                 if row.get("image_bytes"):
                     st.image(row["image_bytes"], caption=row.get("source_photo", "bill"), use_container_width=True)
             with values_col:
-                st.write({key: value for key, value in row.items() if key not in {"image_bytes"}})
+                st.table(value_table_rows(row))
 
     st.subheader(f"Needs review ({len(review)})")
     st.dataframe([{key: value for key, value in row.items() if key not in {"image_bytes"}} for row in review], use_container_width=True)
@@ -56,7 +56,7 @@ if result:
                 if row.get("image_bytes"):
                     st.image(row["image_bytes"], caption=row.get("source_photo", "bill"), use_container_width=True)
             with values_col:
-                st.write({key: value for key, value in row.items() if key not in {"image_bytes"}})
+                st.table(value_table_rows(row))
 
     download_col, review_download_col = st.columns(2)
     with download_col:

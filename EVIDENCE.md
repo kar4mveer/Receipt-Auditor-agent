@@ -50,3 +50,7 @@ Do not fill this file with invented sample results, assumed accuracy rates, or c
 - The new passing regression tests cover the stated restaurant values (670, -67, 30.16, -0.16, 633), the stated grocery mismatch (821, 21, 850), the CGST+SGST-to-`tax` contract, optional-line zero handling, explicit unreadable values, and raw-reply debug saving.
 - 2026-12-14: No live `codex exec` call was made while debugging; all new reader tests used fake Codex responses.
 - 2026-12-14: User reported that the real run accepted `sample_restaurant_correct.png` and routed `sample_grocery_wrong_total.png` to review with `amount_mismatch`.
+- 2026-12-14: User reported a web-run bug where a mismatch review row lost Codex-extracted date, vendor, subtotal, discount, and total values.
+- Fix: review rows now retain the last extracted values; mismatch reasons include formatted expected amount, bill amount, and difference. Currency `Rs` is normalized to `INR`, and exported discounts are positive.
+- 2026-12-14: Full `pytest -q` after the fix completed with `20 passed, 1 warning in 0.35s`.
+- The new tests verify review values and CSV retention, the specific mismatch reason, `Rs`/`INR` normalization, positive discounts, and the two-column image-side value table.

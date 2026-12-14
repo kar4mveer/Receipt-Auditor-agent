@@ -59,3 +59,12 @@ def write_csv_to_stream(stream: io.StringIO, records: Iterable[dict], columns: l
     for record in records:
         writer.writerow({column: record.get(column, "") for column in columns})
 
+
+def value_table_rows(record: dict) -> list[dict[str, object]]:
+    """Convert extracted values to the simple two-column UI shape."""
+    return [
+        {"Field": key, "Value": value}
+        for key, value in record.items()
+        if key != "image_bytes"
+    ]
+

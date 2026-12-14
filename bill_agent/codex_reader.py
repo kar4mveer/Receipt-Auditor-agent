@@ -113,17 +113,27 @@ def _digest(path: Path) -> str:
 
 
 def _csv_record(extracted: dict, status: str, reason: str = "", source: str | None = None) -> dict:
+    discount = extracted.get("discount", "")
+    if discount not in (None, ""):
+        try:
+            discount = abs(float(discount))
+            discount = str(int(discount)) if discount.is_integer() else str(discount)
+        except (TypeError, ValueError):
+            pass
+    currency = str(extracted.get("currency", "INR") or "INR").strip()
+    if currency.casefold() in {"rs", "rs.", "₹", "rupee", "rupees"}:
+        currency = "INR"
     record = {
         "date": extracted.get("date", ""),
         "vendor": extracted.get("vendor", ""),
         "category": extracted.get("category", ""),
         "subtotal": extracted.get("subtotal", ""),
-        "discount": extracted.get("discount", ""),
+        "discount": discount,
         "GST/tax": extracted.get("tax", ""),
         "tip": extracted.get("tip", ""),
         "rounding": extracted.get("rounding", ""),
         "total": extracted.get("total", ""),
-        "currency": extracted.get("currency", "INR"),
+        "currency": currency,
         "payment method": extracted.get("payment_method", ""),
         "status": status,
         "review reason": reason,
@@ -131,6 +141,12 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
     if source is not None:
         record["source_photo"] = source
     return record
+
+
+def _mismatch_reason(check) -> str:
+    if check.expected is None or check.actual is None or check.difference is None:
+        return check.reason
+    return f"Expected {check.expected:.2f}, bill shows {check.actual:.2f} (difference {check.difference:.2f})"
 
 
 def _process_images(images: list[Path], reader: CodexReader, progress: Callable[[str], None]) -> tuple[list[dict], list[dict]]:
@@ -150,24 +166,28 @@ def _process_images(images: list[Path], reader: CodexReader, progress: Callable[
 
         mismatch = None
         extracted = None
+        last_extracted = {}
         reason = ""
         for attempt in range(3):
             try:
-                extracted = reader.read(image_path, mismatch)
+                candidate = reader.read(image_path, mismatch)
             except (CodexExtractionError, OSError) as exc:
                 reason = str(exc)
+                last_extracted = {}
                 break
-            check = check_amounts(extracted)
+            last_extracted = candidate
+            check = check_amounts(candidate)
             if check.ok:
+                extracted = candidate
                 break
             mismatch = f"expected {check.expected}, actual {check.actual}, difference {check.difference}"
-            reason = check.reason
+            reason = _mismatch_reason(check)
             extracted = None
             if attempt == 2:
                 break
 
         if extracted is None:
-            review.append(_csv_record({}, "needs_review", reason or "amount_mismatch_after_retries", str(image_path)))
+            review.append(_csv_record(last_extracted, "needs_review", reason or "amount_mismatch_after_retries", str(image_path)))
             progress(f"  -> needs_review: {reason or 'amount_mismatch_after_retries'}")
         elif duplicate:
             accepted.append(_csv_record(extracted, "duplicate_flag", "possible_duplicate", str(image_path)))

@@ -1,7 +1,7 @@
 import csv
 import io
 
-from bill_agent.web import process_uploaded_files
+from bill_agent.web import process_uploaded_files, value_table_rows
 
 
 class FakeUpload:
@@ -29,7 +29,7 @@ def test_uploaded_files_return_tables_csvs_and_image_bytes():
     assert result["accepted"][0]["status"] == "accepted"
     assert result["accepted"][0]["image_bytes"] == b"fake-image"
     assert result["review"][0]["status"] == "needs_review"
-    assert result["review"][0]["review reason"] == "amount_mismatch"
+    assert result["review"][0]["review reason"] == "Expected 100.00, bill shows 120.00 (difference 20.00)"
 
     expense_rows = list(csv.DictReader(io.StringIO(result["expenses_csv"].decode())))
     review_rows = list(csv.DictReader(io.StringIO(result["review_csv"].decode())))
@@ -43,3 +43,11 @@ def test_uploaded_processing_reports_progress_and_does_not_retain_paths(tmp_path
 
     assert any(message.startswith("[1/1]") for message in messages)
     assert result["accepted"][0]["source_photo"] == "0000_bill.png"
+
+
+def test_value_table_rows_is_two_columns_and_hides_image_bytes():
+    rows = value_table_rows({"vendor": "Example", "total": "105", "image_bytes": b"image"})
+    assert rows == [
+        {"Field": "vendor", "Value": "Example"},
+        {"Field": "total", "Value": "105"},
+    ]
