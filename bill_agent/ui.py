@@ -33,7 +33,7 @@ def spend_bar_percent(amount: object, verified_total: object) -> float:
     try:
         total = Decimal(str(verified_total))
         value = Decimal(str(amount))
-        if total <= 0 or value <= 0:
+        if not total.is_finite() or not value.is_finite() or total <= 0 or value <= 0:
             return 0.0
         return float(value / total * 100)
     except (InvalidOperation, TypeError, ValueError):

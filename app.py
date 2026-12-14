@@ -139,7 +139,9 @@ def _verified_total(rows: list[dict]) -> Decimal:
     total = Decimal("0")
     for row in rows:
         try:
-            total += Decimal(str(row.get("total", "")))
+            value = Decimal(str(row.get("total", "")))
+            if value.is_finite():
+                total += value
         except (InvalidOperation, ValueError):
             continue
     return total

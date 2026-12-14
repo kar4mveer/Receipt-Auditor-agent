@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from bill_agent.codex_reader import CodexReader, process_folder
 
 
@@ -34,6 +36,34 @@ def test_prompt_names_validator_fields_and_tax_component_rule():
     assert "CGST + SGST" in prompt
     assert "numeric 0" in prompt
     assert "restaurant, grocery, travel, fuel, other" in prompt
+    assert "bill or invoice numbers" in prompt
+    assert "GST IDs" in prompt
+    assert "quantities" in prompt
+    assert "per-unit rates" in prompt
+
+
+def test_extraction_fixture_keeps_date_and_fuel_measurements_as_named_fields():
+    from bill_agent.codex_reader import _validate_response
+
+    result = _validate_response(json.dumps({
+        "date": "14-12-2026",
+        "vendor": "Fuel Stop GST 27ABCDE1234F1Z5 invoice 9988",
+        "category": "fuel",
+        "litres": "10",
+        "rate": "100",
+        "total": "1000",
+    }))
+    assert result["date"] == "14-12-2026"
+    assert result["litres"] == "10"
+    assert result["rate"] == "100"
+    assert "invoice_number" not in result
+
+
+def test_extraction_rejects_uncontracted_bill_number_field():
+    from bill_agent.codex_reader import CodexExtractionError, _validate_response
+
+    with pytest.raises(CodexExtractionError):
+        _validate_response('{"invoice_number": "9988", "total": "1000"}')
 
 
 def test_category_is_normalized_to_allowed_value():
@@ -77,6 +107,20 @@ def test_reader_rejects_non_json_and_unknown_keys(tmp_path):
         assert "valid_json" in str(exc)
     else:
         raise AssertionError("invalid JSON was accepted")
+
+
+def test_reader_rejects_non_finite_json_numbers(tmp_path):
+    from bill_agent.codex_reader import CodexExtractionError, _validate_response
+
+    with pytest.raises(CodexExtractionError):
+        _validate_response('{"total": NaN}')
+
+
+def test_reader_rejects_string_tax_inclusive_flag(tmp_path):
+    from bill_agent.codex_reader import CodexExtractionError, _validate_response
+
+    with pytest.raises(CodexExtractionError):
+        _validate_response('{"tax_inclusive": "true", "total": "10"}')
 
 
 def test_folder_retries_mismatch_twice_and_reviews(tmp_path):
@@ -153,6 +197,32 @@ def test_review_keeps_values_and_uses_specific_reason_with_normalized_fields(tmp
     csv_text = result["review_csv"].decode("utf-8")
     assert "Sample Grocery" in csv_text
     assert "Expected 800.00, bill shows 850.00 (difference 50.00)" in csv_text
+
+
+def test_later_retry_reader_error_keeps_last_extracted_values(tmp_path):
+    image = tmp_path / "wrong.png"
+    image.write_bytes(b"fake")
+
+    class FakeReader:
+        calls = 0
+
+        def read(self, path, mismatch=None):
+            self.calls += 1
+            if self.calls == 1:
+                return {"date": "2026-12-14", "vendor": "Sample", "subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": "110"}
+            raise OSError("temporary reader failure")
+
+    from bill_agent.web import process_uploaded_files
+
+    class Upload:
+        name = "wrong.png"
+
+        def getvalue(self):
+            return b"fake"
+
+    result = process_uploaded_files([Upload()], reader=FakeReader())
+    assert result["review"][0]["vendor"] == "Sample"
+    assert result["review"][0]["subtotal"] == "100"
 
 
 def test_folder_flags_exact_duplicate_and_keeps_original(tmp_path):

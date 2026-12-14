@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import shutil
 import subprocess
 import tempfile
@@ -63,6 +64,10 @@ def _validate_response(raw: str) -> dict:
     for key, item in value.items():
         if item is not None and not isinstance(item, (str, int, float, bool)):
             raise CodexExtractionError(f"field_{key}_had_invalid_type")
+        if isinstance(item, float) and not math.isfinite(item):
+            raise CodexExtractionError(f"field_{key}_had_non_finite_number")
+        if key == "tax_inclusive" and item is not None and type(item) is not bool:
+            raise CodexExtractionError("field_tax_inclusive_had_invalid_type")
     return {key: value[key] for key in EXTRACTED_FIELDS if key in value}
 
 
@@ -88,7 +93,9 @@ For tax-inclusive bills, set tax_inclusive to true when clearly printed or other
 Category must be exactly one of: restaurant, grocery, travel, fuel, other. If the category is not
 clear, omit category and let the user choose it; never infer it from a vendor name.
 For fuel, include litres and rate when both are printed. Keep numeric values as JSON numbers or
-numeric strings. Do not add commentary, markdown, or extra keys. Missing non-amount fields may be
+numeric strings. Do not mistake bill or invoice numbers, dates, phone numbers, GST IDs, quantities,
+or per-unit rates for monetary line items or totals; only use litres and rate for the fuel check.
+Do not add commentary, markdown, or extra keys. Missing non-amount fields may be
 omitted and will be exported blank.
 {retry}"""
 
@@ -218,7 +225,6 @@ def _process_images(images: list[Path], reader: CodexReader, progress: Callable[
                 candidate = reader.read(image_path, mismatch)
             except (CodexExtractionError, OSError) as exc:
                 reason = str(exc)
-                last_extracted = {}
                 break
             last_extracted = candidate
             check = check_amounts(candidate)

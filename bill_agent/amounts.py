@@ -26,7 +26,8 @@ def _money(value: object) -> Optional[Decimal]:
     if value is None or value == "":
         return None
     try:
-        return Decimal(str(value))
+        number = Decimal(str(value))
+        return number if number.is_finite() else None
     except (InvalidOperation, ValueError):
         return None
 
@@ -66,6 +67,9 @@ def check_amounts(record: dict) -> AmountCheck:
             values[name] = Decimal("0")
         elif record[name] in (None, "") or values[name] is None:
             return AmountCheck(False, "insufficient_amounts_to_verify")
+
+    if "tax_inclusive" in record and record["tax_inclusive"] is not None and type(record["tax_inclusive"]) is not bool:
+        return AmountCheck(False, "insufficient_amounts_to_verify")
 
     # A discount is a reduction whether the bill prints it as 67 or -67.
     discount = abs(values["discount"])

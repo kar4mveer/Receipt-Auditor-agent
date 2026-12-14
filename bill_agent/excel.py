@@ -39,7 +39,8 @@ def _amount_value(value: object) -> object:
     if value in (None, ""):
         return None
     try:
-        return float(Decimal(str(value)))
+        number = Decimal(str(value))
+        return float(number) if number.is_finite() else None
     except (InvalidOperation, ValueError, TypeError):
         return _safe_text(value)
 
@@ -154,7 +155,7 @@ def _review_report_row(record: dict) -> list[object]:
     tip = _amount_value(record.get("tip", "")) or 0
     rounding = _amount_value(record.get("rounding", "")) or 0
     if subtotal is not None:
-        expected = subtotal - abs(discount) + tax + tip + rounding
+        expected = subtotal - abs(discount) + tip + rounding if record.get("tax_inclusive") is True else subtotal - abs(discount) + tax + tip + rounding
     difference = (printed - expected) if printed is not None and expected is not None else None
     return [
         _safe_text(record.get("source_photo", "")),

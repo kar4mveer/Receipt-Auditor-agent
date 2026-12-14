@@ -61,6 +61,8 @@ def test_spend_bar_uses_total_share_and_minimum_width_contract():
     assert 'class="spend-fill"' in source
     assert 'class="spend-track"' in source
     assert "background:#2563eb" in source
+    assert spend_bar_percent(234, 0) == 0.0
+    assert spend_bar_label(0, 0) == "Rs 0.00 / 0.00"
 
 
 def test_game_pacing_and_hud_contract():

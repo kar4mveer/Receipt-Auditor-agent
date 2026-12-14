@@ -21,9 +21,9 @@ def safe_csv_value(value: object, column: str) -> object:
     if value is None:
         return ""
     text = str(value)
-    if not text or text[0] not in "=+-@":
+    if not text or text[0] not in "=+-@\t\r":
         return value
-    if column in NUMERIC_COLUMNS:
+    if text[0] == "-" and column in NUMERIC_COLUMNS:
         try:
             Decimal(text)
             return value

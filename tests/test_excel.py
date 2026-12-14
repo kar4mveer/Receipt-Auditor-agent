@@ -52,3 +52,12 @@ def test_review_report_has_signed_difference_warning_and_disabled_state():
     assert "automatic guesses" in str(workbook["Read me"]["A2"].value)
     assert review_download_disabled([])
     assert not review_download_disabled(review)
+
+
+def test_review_report_respects_tax_inclusive_amounts():
+    from bill_agent.excel import _review_report_row
+
+    row = _review_report_row({"source_photo": "bill.png", "subtotal": "118", "discount": "0", "GST/tax": "18", "total": "118", "tax_inclusive": True})
+    assert row[3] == 118.0
+    assert row[4] == 118.0
+    assert row[5] == 0.0
