@@ -1,0 +1,45 @@
+import csv
+import io
+
+from bill_agent.web import process_uploaded_files
+
+
+class FakeUpload:
+    def __init__(self, name, data=b"fake-image"):
+        self.name = name
+        self._data = data
+
+    def getvalue(self):
+        return self._data
+
+
+class FakeReader:
+    def read(self, path, mismatch=None):
+        if path.name.endswith("review.png"):
+            return {"subtotal": "100", "total": "120"}
+        return {"subtotal": "100", "discount": "0", "tax": "5", "tip": "0", "rounding": "0", "total": "105"}
+
+
+def test_uploaded_files_return_tables_csvs_and_image_bytes():
+    result = process_uploaded_files(
+        [FakeUpload("verified.png"), FakeUpload("review.png")],
+        reader=FakeReader(),
+    )
+
+    assert result["accepted"][0]["status"] == "accepted"
+    assert result["accepted"][0]["image_bytes"] == b"fake-image"
+    assert result["review"][0]["status"] == "needs_review"
+    assert result["review"][0]["review reason"] == "amount_mismatch"
+
+    expense_rows = list(csv.DictReader(io.StringIO(result["expenses_csv"].decode())))
+    review_rows = list(csv.DictReader(io.StringIO(result["review_csv"].decode())))
+    assert expense_rows[0]["total"] == "105"
+    assert review_rows[0]["source_photo"].endswith("review.png")
+
+
+def test_uploaded_processing_reports_progress_and_does_not_retain_paths(tmp_path):
+    messages = []
+    result = process_uploaded_files([FakeUpload("bill.png")], reader=FakeReader(), progress=messages.append)
+
+    assert any(message.startswith("[1/1]") for message in messages)
+    assert result["accepted"][0]["source_photo"] == "0000_bill.png"

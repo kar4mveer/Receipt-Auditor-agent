@@ -49,3 +49,4 @@ Do not fill this file with invented sample results, assumed accuracy rates, or c
 - 2026-12-14: After debugging the sample-bill failure, `pytest -q` completed with `16 passed, 1 warning in 0.43s`.
 - The new passing regression tests cover the stated restaurant values (670, -67, 30.16, -0.16, 633), the stated grocery mismatch (821, 21, 850), the CGST+SGST-to-`tax` contract, optional-line zero handling, explicit unreadable values, and raw-reply debug saving.
 - 2026-12-14: No live `codex exec` call was made while debugging; all new reader tests used fake Codex responses.
+- 2026-12-14: User reported that the real run accepted `sample_restaurant_correct.png` and routed `sample_grocery_wrong_total.png` to review with `amount_mismatch`.

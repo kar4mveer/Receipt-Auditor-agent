@@ -15,6 +15,8 @@ dist/
 
 # Real bills and generated outputs
 data/real_bills/
+uploads/
+data/uploads/
 data/**/*.jpg
 data/**/*.jpeg
 data/**/*.png

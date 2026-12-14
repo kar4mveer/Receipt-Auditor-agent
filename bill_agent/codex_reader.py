@@ -133,10 +133,7 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
     return record
 
 
-def process_folder(input_dir: str | Path, expenses_csv: str | Path, review_csv: str | Path, reader: CodexReader | None = None, progress: Callable[[str], None] = print, debug_dir: str | Path | None = None) -> None:
-    """Process images with fake-reader injection available for tests."""
-    reader = reader or CodexReader(debug_dir=Path(debug_dir) if debug_dir else None)
-    images = sorted(path for path in Path(input_dir).iterdir() if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES)
+def _process_images(images: list[Path], reader: CodexReader, progress: Callable[[str], None]) -> tuple[list[dict], list[dict]]:
     accepted, review = [], []
     seen: dict[str, Path] = {}
     for index, image_path in enumerate(images, start=1):
@@ -173,11 +170,20 @@ def process_folder(input_dir: str | Path, expenses_csv: str | Path, review_csv: 
             review.append(_csv_record({}, "needs_review", reason or "amount_mismatch_after_retries", str(image_path)))
             progress(f"  -> needs_review: {reason or 'amount_mismatch_after_retries'}")
         elif duplicate:
-            accepted.append(_csv_record(extracted, "duplicate_flag", "possible_duplicate"))
+            accepted.append(_csv_record(extracted, "duplicate_flag", "possible_duplicate", str(image_path)))
             progress("  -> duplicate_flag: possible_duplicate")
         else:
-            accepted.append(_csv_record(extracted, "accepted"))
+            accepted.append(_csv_record(extracted, "accepted", source=str(image_path)))
             progress("  -> accepted")
+
+    return accepted, review
+
+
+def process_folder(input_dir: str | Path, expenses_csv: str | Path, review_csv: str | Path, reader: CodexReader | None = None, progress: Callable[[str], None] = print, debug_dir: str | Path | None = None) -> None:
+    """Process images with fake-reader injection available for tests."""
+    reader = reader or CodexReader(debug_dir=Path(debug_dir) if debug_dir else None)
+    images = sorted(path for path in Path(input_dir).iterdir() if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES)
+    accepted, review = _process_images(images, reader, progress)
 
     write_csv(expenses_csv, accepted)
     write_csv(review_csv, review, columns=["source_photo", *COLUMNS])
