@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable, Iterable
 
-from .codex_reader import CATEGORY_OPTIONS, CodexReader, _process_images
+from .codex_reader import CATEGORY_OPTIONS, CodexReader, _process_images, original_filename
 from .export import COLUMNS, safe_csv_value
 
 
@@ -33,16 +33,17 @@ def process_uploaded_files(uploaded_files: Iterable[object], reader: CodexReader
         active_reader = reader or CodexReader()
         accepted, review = _process_images(paths, active_reader, progress)
         for record in [*accepted, *review]:
-            source = record.get("source_photo", "")
+            source = record.get("_source_path", record.get("source_photo", ""))
             if source in image_bytes:
                 record["image_bytes"] = image_bytes[source]
-            record["source_photo"] = Path(source).name if source else ""
+            record["source_photo"] = original_filename(source) if source else ""
+            record.pop("_source_path", None)
 
         return {
             "accepted": accepted,
             "review": review,
             "expenses_csv": csv_bytes(accepted, COLUMNS),
-            "review_csv": csv_bytes(review, ["source_photo", *COLUMNS]),
+            "review_csv": csv_bytes(review, COLUMNS),
         }
 
 

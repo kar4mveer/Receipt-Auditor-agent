@@ -65,6 +65,7 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - Scaffold — complete: Python package, tests, requirements, folders, `.gitignore`, and Git repository.
 - Build — complete for amount checks, CSV export, Codex image wrapper, folder processing, and Streamlit UI.
 - Test — complete for the current code: `pytest -q` reported `23 passed, 1 warning in 0.44s`; `py_compile` completed without an error. The warning is the installed `anyio` plugin's `PytestRemovedIn10Warning`.
+- Test — 8 computer-generated bills: 5 verified, 3 needs_review (printed totals did not match line items: 557 vs 587, 800 vs 846, 893 vs 913). Found blank category on 2 bills and blank vendor on 1 bill. Travel 1 bill, fuel 0 bills tested. No real photographed bill tested yet.
 - Debug — complete for the reported review-value/category issues; the user reported both sample bills then worked in the real web app.
 - Review — complete for this pass: serious findings fixed were CSV formula-injection exposure and loss of the custom `source_photo` review column. Category ambiguity now prompts for a user choice. No live Codex call was made during this review.
 - Release — not performed; there is no packaged release or deployment evidence.
@@ -92,3 +93,6 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - 2026-12-14: game restart did not start the run; found in manual review.
 - 2026-12-14: game now pauses on results ready with See results / Continue / Hide options.
 - 2026-12-14: Category dropdown reruns can rebuild the Streamlit iframe; the UI reuses the run id and browser session storage, but no claim of iframe continuity is made.
+- 2026-12-14: Excel export added with four formatted sheets, formula-text protection, user-selected categories, and a 20-bill upload limit with large-batch messaging.
+- 2026-12-14: The available debug folder contained no raw output for bill_06 or bill_12, so their specific Codex omission/null causes cannot be verified; the app now uses `uncategorized` and `Vendor not read` fallbacks.
+- 2026-12-14: Full test run after the category, filename, Excel, and upload-limit changes completed with `32 passed, 1 warning in 1.12s`.

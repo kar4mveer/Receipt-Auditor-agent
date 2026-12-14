@@ -42,7 +42,7 @@ def test_uploaded_processing_reports_progress_and_does_not_retain_paths(tmp_path
     result = process_uploaded_files([FakeUpload("bill.png")], reader=FakeReader(), progress=messages.append)
 
     assert any(message.startswith("[1/1]") for message in messages)
-    assert result["accepted"][0]["source_photo"] == "0000_bill.png"
+    assert result["accepted"][0]["source_photo"] == "bill.png"
 
 
 def test_value_table_rows_is_two_columns_and_hides_image_bytes():
@@ -56,5 +56,8 @@ def test_value_table_rows_is_two_columns_and_hides_image_bytes():
 def test_category_change_updates_download_csv_without_reprocessing():
     result = process_uploaded_files([FakeUpload("bill.png")], reader=FakeReader())
     result["accepted"][0]["category"] = "restaurant"
+    result["review"].append({"source_photo": "review.png", "category": "grocery", "status": "needs_review"})
     csv_text = csv_bytes(result["accepted"], ["category", "total"]).decode("utf-8")
     assert "restaurant" in csv_text
+    review_csv_text = csv_bytes(result["review"], ["source_photo", "category", "status"]).decode("utf-8")
+    assert "grocery" in review_csv_text

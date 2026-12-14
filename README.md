@@ -22,7 +22,7 @@ Start only on localhost:
 python -m streamlit run app.py --server.address localhost
 ```
 
-Upload one or more images, click Process, choose a category when needed, review the verified/review tables, and download both CSVs. Images are sent to Codex for extraction. Uploaded files are copied to a temporary directory and are not retained by the app after processing.
+Upload up to 20 images, click Process, choose a category when needed, review the verified/review tables, and download both CSVs or an Excel workbook. Images are sent to Codex for extraction. Uploaded files are copied to a temporary directory and are not retained by the app after processing.
 
 ## Folder command
 
@@ -53,4 +53,6 @@ GitHub Actions runs the same test command on `windows-latest` for every push. Re
 - Amount mismatches are retried at most twice, then reviewed.
 - CSV export escapes spreadsheet-formula-like text while preserving numeric amounts.
 - The web app is intended for localhost use only.
+
+Future ideas: Accounts and larger batches
 

@@ -40,7 +40,16 @@ def test_category_is_normalized_to_allowed_value():
     from bill_agent.codex_reader import _csv_record
 
     assert _csv_record({"category": "Restaurant"}, "accepted")["category"] == "restaurant"
-    assert _csv_record({"category": "unknown place"}, "accepted")["category"] == ""
+    assert _csv_record({"category": "groceries"}, "accepted")["category"] == "grocery"
+    assert _csv_record({"category": "food"}, "accepted")["category"] == "restaurant"
+    assert _csv_record({"category": "unknown place"}, "accepted")["category"] == "uncategorized"
+    assert _csv_record({}, "accepted")["category"] == "uncategorized"
+
+
+def test_original_filename_strips_processing_prefix():
+    from bill_agent.codex_reader import original_filename
+
+    assert original_filename("C:/tmp/0000_bill_06.png") == "bill_06.png"
 
 
 def test_reader_debug_saves_raw_reply(tmp_path):

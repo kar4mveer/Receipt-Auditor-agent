@@ -1,4 +1,4 @@
-from bill_agent.ui import build_game_html, compact_total_text, elapsed_seconds, format_amount
+from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount
 
 
 def test_elapsed_seconds_uses_one_non_negative_duration():
@@ -39,3 +39,7 @@ def test_total_formatter_handles_int_float_and_string():
     assert compact_total_text(633) == "Total: 633.00"
     assert compact_total_text(850.0) == "Total: 850.00"
     assert compact_total_text("821.0") == "Total: 821.00"
+
+
+def test_upload_limit_is_20():
+    assert MAX_UPLOADS == 20

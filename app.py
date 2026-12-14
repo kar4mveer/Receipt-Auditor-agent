@@ -14,8 +14,10 @@ from pathlib import Path
 import streamlit as st
 
 from bill_agent.codex_reader import CATEGORY_OPTIONS, CodexReader
-from bill_agent.ui import build_game_html, compact_total_text, elapsed_seconds, format_amount
+from bill_agent.excel import build_excel_bytes
+from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
+from bill_agent.export import COLUMNS
 
 
 DISPLAY_AMOUNT_FIELDS = {"subtotal", "discount", "GST/tax", "tip", "rounding", "total"}
@@ -70,6 +72,8 @@ UI_CSS = """
 .verified-badge { color: #116329; background: #d9f7df; }
 .review-badge { color: #8a5700; background: #fff0c2; }
 .reason-box { color: #7a4c00; background: #fff7df; border: 1px solid #f2d28b; border-radius: 9px; padding: .6rem .7rem; margin-bottom: .7rem; }
+.category-missing { display:inline-block; color:#8a5700; background:#fff0c2; border:1px solid #f2d28b; border-radius:999px; padding:.2rem .55rem; font-size:.78rem; font-weight:700; margin-bottom:.55rem; }
+.vendor-missing { color:#7b8798; font-style:italic; }
 .empty-state { border: 1px dashed #b9c8dc; border-radius: 16px; padding: 1.5rem; background: #ffffff; color: #172033; text-align: center; }
 .empty-state h3 { margin: 0; color: #172033; }
 .empty-state p { color: #526071; margin: .35rem 0 1rem; }
@@ -164,9 +168,14 @@ st.markdown('<div class="hero"><h1>Bill-to-Expense Agent</h1><p>Turn bill photos
 st.info("Images are sent to Codex for extraction. Use this app only on localhost and do not upload bills you are not authorized to process.")
 
 uploads = st.file_uploader("Upload bill images", type=["jpg", "jpeg", "png", "webp", "bmp", "heic"], accept_multiple_files=True)
+too_many_uploads = bool(uploads and len(uploads) > MAX_UPLOADS)
+if too_many_uploads:
+    st.error("Please upload no more than 20 bill photos.")
+elif uploads and len(uploads) > 10:
+    st.warning("Large batch: about 30 seconds per mismatched bill, may take several minutes.")
 
 game_rendered_this_run = False
-if st.button("Process", type="primary", disabled=not uploads):
+if st.button("Process", type="primary", disabled=not uploads or too_many_uploads):
     st.session_state["game_visible"] = True
     st.session_state["game_run_id"] = uuid.uuid4().hex
     st.session_state["game_ready"] = False
@@ -271,7 +280,11 @@ if result:
                 with values_col:
                     if not verified:
                         st.markdown(f'<div class="reason-box"><strong>Review reason</strong><br>{_safe_text(row.get("review reason", ""))}</div>', unsafe_allow_html=True)
-                    summary_text = f'<div style="color:#172033;margin-bottom:.45rem"><strong>{_safe_text(row.get("date", ""))}</strong><br><span style="color:#526071">{_safe_text(row.get("vendor", ""))}</span><br><strong>{_safe_text(compact_total_text(row.get("total", "")))}</strong></div>'
+                    vendor = row.get("vendor", "") or "Vendor not read"
+                    vendor_class = "vendor-missing" if not row.get("vendor", "") else ""
+                    if current_category in {"", "uncategorized"}:
+                        st.markdown('<div class="category-missing">Category missing - choose one</div>', unsafe_allow_html=True)
+                    summary_text = f'<div style="color:#172033;margin-bottom:.45rem"><strong>{_safe_text(row.get("date", ""))}</strong><br><span class="{vendor_class}">{_safe_text(vendor)}</span><br><strong>{_safe_text(compact_total_text(row.get("total", "")))}</strong></div>'
                     st.markdown(summary_text, unsafe_allow_html=True)
                     st.selectbox(
                         "Category",
@@ -283,23 +296,20 @@ if result:
                     with st.expander("Details", expanded=False):
                         st.table(_display_value_rows(row))
 
-    result["expenses_csv"] = csv_bytes(accepted, [
-        "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",
-        "rounding", "total", "currency", "payment method", "status", "review reason",
-    ])
-    result["review_csv"] = csv_bytes(review, [
-        "source_photo", "date", "vendor", "category", "subtotal", "discount", "GST/tax",
-        "tip", "rounding", "total", "currency", "payment method", "status", "review reason",
-    ])
+    result["expenses_csv"] = csv_bytes(accepted, COLUMNS)
+    result["review_csv"] = csv_bytes(review, COLUMNS)
+    result["excel_bytes"] = build_excel_bytes(accepted, review)
 
     with st.container(border=True):
         st.markdown('<strong>Downloads</strong>', unsafe_allow_html=True)
-        download_col, review_download_col = st.columns(2)
+        download_col, review_download_col, excel_download_col = st.columns(3)
         with download_col:
             st.download_button("Download verified bills CSV", result["expenses_csv"], "expenses.csv", "text/csv", width="stretch")
         with review_download_col:
             st.download_button("Download needs review CSV", result["review_csv"], "needs_review.csv", "text/csv", width="stretch")
+        with excel_download_col:
+            st.download_button("Download Excel (.xlsx)", result["excel_bytes"], "expenses.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
 else:
-    st.markdown('<div class="empty-state"><h3>Drop 1-10 bill photos above to start</h3><p>We will scan, verify the math, and prepare reviewable CSVs.</p><div class="empty-points"><div class="empty-point"><strong>Math check</strong><br>Within Rs 1</div><div class="empty-point"><strong>Retries max 2</strong><br>Then review</div><div class="empty-point"><strong>Originals never changed</strong><br>Safe local workflow</div></div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="empty-state"><h3>Drop 1-20 bill photos above to start</h3><p>We will scan, verify the math, and prepare reviewable CSVs.</p><div class="empty-points"><div class="empty-point"><strong>Math check</strong><br>Within Rs 1</div><div class="empty-point"><strong>Retries max 2</strong><br>Then review</div><div class="empty-point"><strong>Originals never changed</strong><br>Safe local workflow</div></div></div>', unsafe_allow_html=True)
 
 st.markdown('<div class="footer">Built with Codex · runs on localhost</div>', unsafe_allow_html=True)

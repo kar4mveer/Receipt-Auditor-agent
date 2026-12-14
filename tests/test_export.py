@@ -28,7 +28,7 @@ def test_csv_preserves_numeric_negative_values_but_escapes_text_formulas(tmp_pat
 
 def test_review_csv_keeps_custom_source_photo_column(tmp_path):
     destination = tmp_path / "review.csv"
-    write_csv(destination, [{"source_photo": "bill.png", "vendor": "Example", "status": "needs_review"}], columns=["source_photo", *COLUMNS])
+    write_csv(destination, [{"source_photo": "bill.png", "vendor": "Example", "status": "needs_review"}], columns=COLUMNS)
 
     with destination.open(newline="", encoding="utf-8") as handle:
         row = next(csv.DictReader(handle))

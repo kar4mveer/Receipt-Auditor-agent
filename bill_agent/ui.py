@@ -6,6 +6,9 @@ import json
 from decimal import Decimal, InvalidOperation
 
 
+MAX_UPLOADS = 20
+
+
 def elapsed_seconds(started: float, now: float) -> float:
     """Return a non-negative elapsed duration from one monotonic clock."""
     return max(0.0, now - started)
@@ -92,7 +95,7 @@ def build_game_html(run_id: str = "default", ready: bool = False, initial_score:
   function draw() {{ const width = canvas.getBoundingClientRect().width; ctx.clearRect(0,0,width,canvas.getBoundingClientRect().height); ctx.fillStyle='#cbd5e1'; ctx.fillRect(0,ground(),width,2); drawLion(); obstacles.forEach(drawObstacle); if (gameOver) {{ ctx.fillStyle='rgba(255,255,255,.82)'; ctx.fillRect(0,0,width,canvas.getBoundingClientRect().height); ctx.fillStyle='#172033'; ctx.font='700 16px system-ui'; ctx.textAlign='center'; ctx.fillText('Game over - press Restart', width/2, canvas.getBoundingClientRect().height/2); }} }}
   function frame(now) {{ if (!running) return; const dt = Math.min((now-last)/1000,.05); last = now; runElapsed += dt; player.runTime += dt; player.vy += gravity*dt; player.y += player.vy*dt; if (player.y > ground()-player.h) {{ player.y=ground()-player.h; player.vy=0; }} spawnCooldown -= dt; if (runElapsed >= FIRST_OBSTACLE_DELAY && spawnCooldown <= 0) {{ spawn(); spawnCooldown = randomSpawnCooldown(speed()); }} obstacles.forEach(o => o.x -= speed()*dt); while (obstacles.length && obstacles[0].x < -35) {{ obstacles.shift(); score += 1; best = Math.max(best, score); updateScore(); }} if (obstacles.some(o => collides(player,o))) {{ running=false; gameOver=true; best=Math.max(best,score); updateScore(); message.textContent='Game over - press Restart.'; draw(); return; }} draw(); animation=requestAnimationFrame(frame); }}
   function scrollToResults() {{ try {{ window.parent.document.getElementById('summary-anchor').scrollIntoView({{behavior:'smooth'}}); }} catch (error) {{ try {{ window.parent.postMessage({{type:'bill-game-see-results'}}, '*'); }} catch (ignored) {{}} }} }}
-  function showReady() {{ if (readyShown) return; readyShown=true; running=false; cancelAnimationFrame(animation); overlay.style.display='flex'; sessionStorage.setItem(readyStorageKey, '1'); }}
+  function showReady() {{ if (readyShown) return; readyShown=true; running=false; cancelAnimationFrame(animation); message.textContent='Paused - results ready'; overlay.style.display='flex'; sessionStorage.setItem(readyStorageKey, '1'); }}
   function checkReady() {{ let found=false; try {{ found=!!window.parent.document.getElementById('results-ready-marker'); }} catch (error) {{}} if (found || readyFlag) showReady(); }}
   document.getElementById('see-results').addEventListener('click', scrollToResults);
   document.getElementById('continue-playing').addEventListener('click', () => {{ overlay.style.display='none'; readyChip.style.display='block'; startRun(false); }});

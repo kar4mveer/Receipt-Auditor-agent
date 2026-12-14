@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import re
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -20,6 +21,13 @@ from .export import COLUMNS, write_csv
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic"}
 CATEGORY_OPTIONS = ("restaurant", "grocery", "travel", "fuel", "other")
+CATEGORY_SYNONYMS = {
+    "restaurant": "restaurant", "restaurants": "restaurant", "food": "restaurant", "dining": "restaurant",
+    "grocery": "grocery", "groceries": "grocery", "supermarket": "grocery",
+    "travel": "travel", "transport": "travel", "transportation": "travel",
+    "fuel": "fuel", "petrol": "fuel", "gas": "fuel", "diesel": "fuel",
+    "other": "other",
+}
 EXTRACTED_FIELDS = {
     "date", "vendor", "category", "subtotal", "discount", "tax", "tip",
     "rounding", "total", "currency", "payment_method", "tax_inclusive",
@@ -29,6 +37,15 @@ EXTRACTED_FIELDS = {
 
 class CodexExtractionError(RuntimeError):
     pass
+
+
+def normalize_category(value: object) -> str:
+    normalized = str(value or "").strip().casefold()
+    return CATEGORY_SYNONYMS.get(normalized, "uncategorized")
+
+
+def original_filename(source: str | Path) -> str:
+    return re.sub(r"^\d{4}_", "", Path(source).name)
 
 
 def _validate_response(raw: str) -> dict:
@@ -127,10 +144,9 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
     currency = str(extracted.get("currency", "INR") or "INR").strip()
     if currency.casefold() in {"rs", "rs.", "₹", "rupee", "rupees"}:
         currency = "INR"
-    category = str(extracted.get("category", "") or "").strip().casefold()
-    if category not in CATEGORY_OPTIONS:
-        category = ""
+    category = normalize_category(extracted.get("category", ""))
     record = {
+        "source_photo": original_filename(source) if source is not None else "",
         "date": extracted.get("date", ""),
         "vendor": extracted.get("vendor", ""),
         "category": category,
@@ -146,7 +162,7 @@ def _csv_record(extracted: dict, status: str, reason: str = "", source: str | No
         "review reason": reason,
     }
     if source is not None:
-        record["source_photo"] = source
+        record["_source_path"] = str(source)
     return record
 
 
@@ -235,5 +251,5 @@ def process_folder(input_dir: str | Path, expenses_csv: str | Path, review_csv: 
     accepted, review = _process_images(images, reader, progress)
 
     write_csv(expenses_csv, accepted)
-    write_csv(review_csv, review, columns=["source_photo", *COLUMNS])
+    write_csv(review_csv, review, columns=COLUMNS)
 

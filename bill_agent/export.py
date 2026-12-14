@@ -9,7 +9,7 @@ from typing import Iterable
 
 
 COLUMNS = [
-    "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",
+    "source_photo", "date", "vendor", "category", "subtotal", "discount", "GST/tax", "tip",
     "rounding", "total", "currency", "payment method", "status", "review reason",
 ]
 
