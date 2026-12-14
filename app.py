@@ -7,6 +7,7 @@ import html
 import mimetypes
 import re
 import time
+import uuid
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -164,7 +165,12 @@ st.info("Images are sent to Codex for extraction. Use this app only on localhost
 
 uploads = st.file_uploader("Upload bill images", type=["jpg", "jpeg", "png", "webp", "bmp", "heic"], accept_multiple_files=True)
 
+game_rendered_this_run = False
 if st.button("Process", type="primary", disabled=not uploads):
+    st.session_state["game_visible"] = True
+    st.session_state["game_run_id"] = uuid.uuid4().hex
+    st.session_state["game_ready"] = False
+    game_rendered_this_run = True
     upload_images: dict[str, bytes] = {}
     upload_items: list[tuple[str, str, bytes]] = []
     for index, uploaded in enumerate(uploads):
@@ -214,10 +220,9 @@ if st.button("Process", type="primary", disabled=not uploads):
     render_thumbnails()
     game_placeholder = st.empty()
     with game_placeholder:
-        st.components.v1.html(build_game_html(), height=290, scrolling=False)
+        st.components.v1.html(build_game_html(run_id=st.session_state["game_run_id"]), height=290, scrolling=False)
     with st.status("Processing bills…", expanded=False):
         result = process_uploaded_files(uploads, reader=UiReader(CodexReader()), progress=progress)
-    game_placeholder.empty()
     st.success("Results are ready")
     st.toast("Results are ready")
     current["key"] = None
@@ -226,6 +231,12 @@ if st.button("Process", type="primary", disabled=not uploads):
 
 result = st.session_state.get("bill_result")
 if result:
+    if st.session_state.get("game_visible") and not game_rendered_this_run:
+        st.components.v1.html(build_game_html(run_id=st.session_state.get("game_run_id", "default"), ready=True), height=290, scrolling=False)
+    if st.session_state.get("game_visible"):
+        st.markdown('<div id="results-ready-marker" style="display:none"></div>', unsafe_allow_html=True)
+
+    st.markdown('<div id="summary-anchor"></div>', unsafe_allow_html=True)
     accepted = result["accepted"]
     review = result["review"]
 

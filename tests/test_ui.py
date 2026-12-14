@@ -10,6 +10,11 @@ def test_waiting_game_is_self_contained_with_start_stop_and_no_external_urls():
     html = build_game_html()
     assert 'id="start"' in html
     assert 'id="stop"' in html
+    assert 'id="see-results"' in html
+    assert 'id="continue-playing"' in html
+    assert 'id="hide-game"' in html
+    assert "function checkReady" in html
+    assert "results-ready-marker" in html
     assert "requestAnimationFrame" in html
     assert "http://" not in html
     assert "https://" not in html
@@ -22,9 +27,9 @@ def test_game_has_reset_controls_lion_and_spawn_gap_contract():
     assert "FIRST_OBSTACLE_DELAY = 1.5" in html
     assert "drawLion" in html
     assert "Game over - press Restart" in html
-    assert "function startFreshRun" in html
-    assert "restartButton.addEventListener('click', startFreshRun)" in html
-    assert "if (gameOver) startFreshRun()" in html
+    assert "function startRun(resetState)" in html
+    assert "restartButton.addEventListener('click', () => startRun(true))" in html
+    assert "if (gameOver) startRun(true)" in html
 
 
 def test_total_formatter_handles_int_float_and_string():

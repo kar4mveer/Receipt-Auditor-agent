@@ -90,3 +90,5 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - 2026-12-14: UI polish added the self-contained waiting game, six-up thumbnail states, compact result Details expanders, and results-ready feedback without changing extraction or validation logic.
 - 2026-12-14: fixed game spawn bug, summary tile overflow and total formatting found during manual UI review.
 - 2026-12-14: game restart did not start the run; found in manual review.
+- 2026-12-14: game now pauses on results ready with See results / Continue / Hide options.
+- 2026-12-14: Category dropdown reruns can rebuild the Streamlit iframe; the UI reuses the run id and browser session storage, but no claim of iframe continuity is made.
