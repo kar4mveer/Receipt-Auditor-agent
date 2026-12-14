@@ -85,3 +85,4 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - Speed fix: if a retry returns the same canonical amount values as the preceding read, processing stops retrying and routes the bill to review; terminal progress now includes elapsed seconds per bill.
 - 2026-12-14: Tests after the speed/category/display changes completed with `25 passed, 1 warning in 0.51s` (the warning remains the installed `anyio` plugin's `PytestRemovedIn10Warning`).
 - 2026-12-14: UI polish updated the scanning view, summary cards, compact result cards, empty-field display, theme, and download row without changing extraction, validation, or CSV behavior.
+- 2026-12-14: UI contrast/layout polish added explicit light card colours, the hero/empty/sidebar/footer sections, compact result cards, and the light-grey centred photo panels; processing behaviour remained unchanged.
