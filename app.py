@@ -180,7 +180,7 @@ def _sidebar() -> None:
 
 st.markdown(UI_CSS, unsafe_allow_html=True)
 _sidebar()
-st.markdown('<div class="hero"><h1>Doesn\'t just read receipts. Audits them.</h1><p>Bills ki photo daalo. Hisaab ready.</p><div class="hero-tagline">Reads your receipts, checks the math, and flags what looks wrong.</div><div class="steps"><div class="step-chip">1 · Upload</div><div class="step-chip">2 · Scan</div><div class="step-chip">3 · Verify</div><div class="step-chip">4 · Download</div></div></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><h1>Receipt Auditor</h1><p>Doesn\'t just read receipts. Receipt Auditor audits them.</p><div class="steps"><div class="step-chip">1 · Upload</div><div class="step-chip">2 · Scan</div><div class="step-chip">3 · Verify</div><div class="step-chip">4 · Download</div></div></div>', unsafe_allow_html=True)
 st.info("Images are sent to Codex for extraction. Use this app only on localhost and do not upload bills you are not authorized to process.")
 
 uploads = st.file_uploader("Upload bill images", type=["jpg", "jpeg", "png", "webp", "bmp", "heic"], accept_multiple_files=True)

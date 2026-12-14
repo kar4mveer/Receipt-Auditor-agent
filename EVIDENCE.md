@@ -102,4 +102,5 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - 2026-12-14: Chart bars now show share of total spend; game distance slowed; HUD moved live score to top.
 - 2026-12-14: Fixed Spend by category bar fill rendering and updated labels to category/total amount without percentages.
 - 2026-12-14: Renamed the app to Receipt Auditor across the UI, documentation, workflow, and download filenames; behavior unchanged.
+- 2026-12-14: Updated the Receipt Auditor hero heading and subtitle while preserving the four step pills.
 - 2026-12-14: Game: distance, roar every 100 m (Web Audio), saved best and record banner; simplified filter/sort to category filter + 4 sorts; compact spend chart. localStorage persistence inside the embedded component not verified across browsers.

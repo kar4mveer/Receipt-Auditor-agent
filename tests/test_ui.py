@@ -88,9 +88,9 @@ def test_receipt_auditor_rename_contract():
 
     app_source = Path("app.py").read_text(encoding="utf-8")
     assert 'page_title="Receipt Auditor"' in app_source
-    assert "Doesn\\'t just read receipts. Audits them." in app_source
-    assert "Bills ki photo daalo. Hisaab ready." in app_source
-    assert "Reads your receipts, checks the math, and flags what looks wrong." in app_source
+    assert '<h1>Receipt Auditor</h1>' in app_source
+    assert "Doesn\\'t just read receipts. Receipt Auditor audits them." in app_source
+    assert "Bills ki photo daalo. Hisaab ready." not in app_source
     for filename in (
         "receipt_auditor_expenses.csv",
         "receipt_auditor_needs_review.csv",
