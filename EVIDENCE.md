@@ -88,3 +88,4 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - 2026-12-14: UI contrast/layout polish added explicit light card colours, the hero/empty/sidebar/footer sections, compact result cards, and the light-grey centred photo panels; processing behaviour remained unchanged.
 - 2026-12-14: Timer debug evidence: the UI progress callback marked a bill current without initializing its start time, so elapsed time was measured from zero; the fix initializes each bill with `time.perf_counter()` and uses the same monotonic clock for UI elapsed calculations.
 - 2026-12-14: UI polish added the self-contained waiting game, six-up thumbnail states, compact result Details expanders, and results-ready feedback without changing extraction or validation logic.
+- 2026-12-14: fixed game spawn bug, summary tile overflow and total formatting found during manual UI review.

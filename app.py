@@ -13,7 +13,7 @@ from pathlib import Path
 import streamlit as st
 
 from bill_agent.codex_reader import CATEGORY_OPTIONS, CodexReader
-from bill_agent.ui import build_game_html, elapsed_seconds
+from bill_agent.ui import build_game_html, compact_total_text, elapsed_seconds, format_amount
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
 
 
@@ -50,7 +50,8 @@ UI_CSS = """
 @keyframes scan-up-down { from { top: 0; } to { top: calc(100% - 3px); } }
 @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
 .more-label { align-self: center; color: #526071; font-weight: 700; text-align: center; }
-.summary-card { height: 128px; box-sizing: border-box; border-radius: 14px; padding: .85rem 1rem; background: #ffffff; color: #172033; box-shadow: 0 4px 16px rgba(31,41,55,.09); border: 1px solid #dbe3ee; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); align-items: stretch; gap: .75rem; }
+.summary-card { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; min-height: 128px; overflow: hidden; padding: 16px 16px 18px; border-radius: 14px; background: #ffffff; color: #172033; box-shadow: 0 4px 16px rgba(31,41,55,.09); border: 1px solid #dbe3ee; user-select: none; }
 .summary-card.processed { border-top: 4px solid #2563eb; }
 .summary-card.verified { border-top: 4px solid #16a34a; }
 .summary-card.review { border-top: 4px solid #d97706; }
@@ -58,7 +59,7 @@ UI_CSS = """
 .summary-card .icon { color: #334155; font-size: 1.35rem; }
 .summary-card .label { color: #64748b; font-size: .82rem; margin-top: .2rem; }
 .summary-card .value { color: #172033; font-size: 1.45rem; font-weight: 800; margin-top: .12rem; }
-.summary-card .caption { color: #64748b; font-size: .72rem; margin-top: .18rem; }
+.summary-card .caption { color: #64748b; font-size: 12px; line-height: 1.3; margin-top: auto; }
 .result-card { border-radius: 14px; padding: .9rem; background: #ffffff; color: #172033; box-shadow: 0 3px 14px rgba(31,41,55,.08); border: 1px solid #dbe3ee; margin-bottom: .85rem; }
 .result-header { display: flex; align-items: center; justify-content: space-between; gap: .7rem; margin-bottom: .75rem; color: #172033; }
 .result-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -139,7 +140,7 @@ def _display_value_rows(record: dict) -> list[dict[str, object]]:
             continue
         if row["Field"] in DISPLAY_AMOUNT_FIELDS:
             try:
-                row["Value"] = f"{Decimal(str(row['Value'])):.2f}"
+                row["Value"] = format_amount(row["Value"])
             except (InvalidOperation, ValueError):
                 pass
         rows.append(row)
@@ -213,7 +214,7 @@ if st.button("Process", type="primary", disabled=not uploads):
     render_thumbnails()
     game_placeholder = st.empty()
     with game_placeholder:
-        st.components.v1.html(build_game_html(), height=255, scrolling=False)
+        st.components.v1.html(build_game_html(), height=335, scrolling=False)
     with st.status("Processing bills…", expanded=False):
         result = process_uploaded_files(uploads, reader=UiReader(CodexReader()), progress=progress)
     game_placeholder.empty()
@@ -229,16 +230,16 @@ if result:
     review = result["review"]
 
     st.subheader("Summary")
-    summary = st.columns(4)
     cards = [
         ("processed", "🧾", "Bills processed", len(accepted) + len(review), ""),
         ("verified", "✅", "Verified", len(accepted), ""),
         ("review", "⚠️", "Needs review", len(review), ""),
-        ("total", "₹", "Total verified", f"₹{_verified_total(accepted):,.2f}", "Rs, verified bills only"),
+        ("total", "₹", "Total verified", f"₹{format_amount(_verified_total(accepted))}", "Rs, verified bills only"),
     ]
-    for column, (kind, icon, label, value, caption) in zip(summary, cards):
-        with column:
-            st.markdown(f'<div class="summary-card {kind}"><div class="icon">{_safe_text(icon)}</div><div class="label">{_safe_text(label)}</div><div class="value">{_safe_text(value)}</div><div class="caption">{_safe_text(caption)}</div></div>', unsafe_allow_html=True)
+    summary_html = []
+    for kind, icon, label, value, caption in cards:
+        summary_html.append(f'<div class="summary-card {kind}"><div class="icon">{_safe_text(icon)}</div><div class="label">{_safe_text(label)}</div><div class="value">{_safe_text(value)}</div><div class="caption">{_safe_text(caption)}</div></div>')
+    st.markdown(f'<div class="summary-grid">{"".join(summary_html)}</div>', unsafe_allow_html=True)
 
     st.subheader("Results")
     for rows, group in ((accepted, "accepted"), (review, "review")):
@@ -259,7 +260,7 @@ if result:
                 with values_col:
                     if not verified:
                         st.markdown(f'<div class="reason-box"><strong>Review reason</strong><br>{_safe_text(row.get("review reason", ""))}</div>', unsafe_allow_html=True)
-                    summary_text = f'<div style="color:#172033;margin-bottom:.45rem"><strong>{_safe_text(row.get("date", ""))}</strong><br><span style="color:#526071">{_safe_text(row.get("vendor", ""))}</span><br><strong>Total: {_safe_text(row.get("total", ""))}</strong></div>'
+                    summary_text = f'<div style="color:#172033;margin-bottom:.45rem"><strong>{_safe_text(row.get("date", ""))}</strong><br><span style="color:#526071">{_safe_text(row.get("vendor", ""))}</span><br><strong>{_safe_text(compact_total_text(row.get("total", "")))}</strong></div>'
                     st.markdown(summary_text, unsafe_allow_html=True)
                     st.selectbox(
                         "Category",

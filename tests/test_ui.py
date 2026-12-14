@@ -1,4 +1,4 @@
-from bill_agent.ui import build_game_html, elapsed_seconds
+from bill_agent.ui import build_game_html, compact_total_text, elapsed_seconds, format_amount
 
 
 def test_elapsed_seconds_uses_one_non_negative_duration():
@@ -13,3 +13,21 @@ def test_waiting_game_is_self_contained_with_start_stop_and_no_external_urls():
     assert "requestAnimationFrame" in html
     assert "http://" not in html
     assert "https://" not in html
+
+
+def test_game_has_reset_controls_lion_and_spawn_gap_contract():
+    html = build_game_html()
+    assert 'id="restart"' in html
+    assert "MIN_JUMP_GAP_MULTIPLIER = 1.2" in html
+    assert "FIRST_OBSTACLE_DELAY = 1.5" in html
+    assert "drawLion" in html
+    assert "Game over - press Restart" in html
+
+
+def test_total_formatter_handles_int_float_and_string():
+    assert format_amount(633) == "633.00"
+    assert format_amount(850.0) == "850.00"
+    assert format_amount("821.0") == "821.00"
+    assert compact_total_text(633) == "Total: 633.00"
+    assert compact_total_text(850.0) == "Total: 850.00"
+    assert compact_total_text("821.0") == "Total: 821.00"
