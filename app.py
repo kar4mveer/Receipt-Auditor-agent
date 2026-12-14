@@ -18,7 +18,7 @@ from bill_agent.excel import build_excel_bytes
 from bill_agent.excel import build_review_report_bytes, review_download_disabled
 from bill_agent.review import REVIEW_WARNING, suggest_causes
 from bill_agent.ui_state import CATEGORY_CHOICES, apply_category_overrides, category_counts, compact_spend_rows, editor_overrides, filter_records, reset_run_state, sort_records, stable_bill_id
-from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount, spend_bar_percent
+from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount, spend_bar_label, spend_bar_percent
 from bill_agent.web import csv_bytes, process_uploaded_files, value_table_rows
 from bill_agent.export import COLUMNS
 
@@ -87,7 +87,7 @@ UI_CSS = """
 .footer { color: #64748b; text-align: center; font-size: .78rem; padding: 1.2rem 0 .3rem; }
 .spend-card { max-height:220px; overflow:hidden; border:1px solid #dbe3ee; border-radius:12px; padding:.65rem .8rem; background:#fff; color:#172033; box-shadow:0 3px 12px rgba(31,41,55,.07); margin:.35rem 0 1rem; }
 .spend-card h4 { margin:0; color:#172033; font-size:.95rem; } .spend-caption { color:#64748b; font-size:.75rem; margin:.1rem 0 .45rem; }
-.spend-row { display:flex; align-items:center; gap:.45rem; margin:.28rem 0; font-size:.78rem; } .spend-label { flex:0 0 110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; } .spend-track { flex:1; height:14px; border-radius:999px; background:#e5e7eb; overflow:hidden; } .spend-fill { height:100%; min-width:1.5%; border-radius:999px; background:#2563eb; } .spend-amount { flex:0 0 125px; text-align:right; color:#172033; font-variant-numeric:tabular-nums; }
+.spend-row { display:flex; align-items:center; gap:.45rem; margin:.28rem 0; font-size:.78rem; } .spend-label { flex:0 0 110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; } .spend-track { display:block; flex:1; width:100%; height:14px; border-radius:999px; background:#e5e7eb; overflow:hidden; } .spend-fill { display:block; height:14px; min-width:0; border-radius:999px; background:#2563eb; } .spend-amount { flex:0 0 125px; text-align:right; color:#172033; font-variant-numeric:tabular-nums; }
 @media (max-width: 800px) { .results-heading-row { display:block !important; } .results-controls { margin-top:.4rem; } }
 @media (max-width: 800px) { .thumb-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } .steps, .empty-points { grid-template-columns: 1fr 1fr; } }
 </style>
@@ -301,8 +301,8 @@ if result:
         verified_total = sum((total for _, total in spend_rows), Decimal("0"))
         chart_rows = "".join(
             f'<div class="spend-row"><span class="spend-label">{_safe_text(category)}</span>'
-            f'<span class="spend-track"><span class="spend-fill" style="width:{max(1.5, spend_bar_percent(total, verified_total)):.2f}%"></span></span>'
-            f'<span class="spend-amount">Rs {format_amount(total)} · {spend_bar_percent(total, verified_total):.0f}%</span></div>'
+            f'<div class="spend-track"><div class="spend-fill" style="width:{max(1.5 if total > 0 else 0, spend_bar_percent(total, verified_total)):.2f}%"></div></div>'
+            f'<span class="spend-amount">{spend_bar_label(total, verified_total)}</span></div>'
             for category, total in spend_rows
         )
         st.markdown(f'<div class="spend-card"><h4>Spend by category</h4><div class="spend-caption">Verified bills only</div>{chart_rows}</div>', unsafe_allow_html=True)

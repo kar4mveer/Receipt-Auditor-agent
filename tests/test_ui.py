@@ -1,4 +1,4 @@
-from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount, spend_bar_percent
+from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount, spend_bar_label, spend_bar_percent
 
 
 def test_elapsed_seconds_uses_one_non_negative_duration():
@@ -55,8 +55,11 @@ def test_upload_limit_is_20():
 def test_spend_bar_uses_total_share_and_minimum_width_contract():
     assert spend_bar_percent(234, 1000) == 23.4
     assert spend_bar_percent(1, 1000) < 1.5
+    assert spend_bar_label(234, 1000) == "Rs 234.00 / 1,000.00"
+    assert "%" not in spend_bar_label(234, 1000)
     source = __import__("pathlib").Path("app.py").read_text(encoding="utf-8")
-    assert "min-width:1.5%" in source
+    assert 'class="spend-fill"' in source
+    assert 'class="spend-track"' in source
     assert "background:#2563eb" in source
 
 

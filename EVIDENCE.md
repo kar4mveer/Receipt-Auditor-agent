@@ -100,4 +100,5 @@ The original request names nine work labels (Understand, Plan, Scaffold, Build, 
 - 2026-12-14: Full test run after the review-hint and review-report changes completed with `37 passed, 1 warning in 2.67s`.
 - 2026-12-14: Fixed stale category state across runs (bill_11 showed grocery, found in manual review); added filter and sort panel, one category edit table and spend chart.
 - 2026-12-14: Chart bars now show share of total spend; game distance slowed; HUD moved live score to top.
+- 2026-12-14: Fixed Spend by category bar fill rendering and updated labels to category/total amount without percentages.
 - 2026-12-14: Game: distance, roar every 100 m (Web Audio), saved best and record banner; simplified filter/sort to category filter + 4 sorts; compact spend chart. localStorage persistence inside the embedded component not verified across browsers.

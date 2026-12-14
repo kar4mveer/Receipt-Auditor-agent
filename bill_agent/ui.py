@@ -40,6 +40,11 @@ def spend_bar_percent(amount: object, verified_total: object) -> float:
         return 0.0
 
 
+def spend_bar_label(amount: object, verified_total: object) -> str:
+    """Format the category amount against the total, without a percentage."""
+    return f"Rs {format_amount(amount) or '0.00'} / {format_amount(verified_total) or '0.00'}"
+
+
 def build_game_html(run_id: str = "default", ready: bool = False, initial_score: int = 0, initial_best: int = 0) -> str:
     """Return a self-contained, original canvas runner for the waiting state."""
     safe_run_id = json.dumps(str(run_id))
