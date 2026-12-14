@@ -1,4 +1,4 @@
-from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount
+from bill_agent.ui import MAX_UPLOADS, build_game_html, compact_total_text, elapsed_seconds, format_amount, spend_bar_percent
 
 
 def test_elapsed_seconds_uses_one_non_negative_duration():
@@ -50,6 +50,24 @@ def test_total_formatter_handles_int_float_and_string():
 
 def test_upload_limit_is_20():
     assert MAX_UPLOADS == 20
+
+
+def test_spend_bar_uses_total_share_and_minimum_width_contract():
+    assert spend_bar_percent(234, 1000) == 23.4
+    assert spend_bar_percent(1, 1000) < 1.5
+    source = __import__("pathlib").Path("app.py").read_text(encoding="utf-8")
+    assert "min-width:1.5%" in source
+    assert "background:#2563eb" in source
+
+
+def test_game_pacing_and_hud_contract():
+    html = build_game_html()
+    assert "DISTANCE_PER_SECOND=100/27" in html
+    assert "firstObstaclePassed&&distance>=nextRoarDistance" in html
+    assert 'class="game-hud"' in html
+    assert 'id="best-bottom">Best:' in html
+    bottom = html.split('<div class="game-bar">', 1)[1].split('</div><div id="message">', 1)[0]
+    assert "Score:" not in bottom
 
 
 def test_app_keeps_only_category_filter_and_four_sorts():
