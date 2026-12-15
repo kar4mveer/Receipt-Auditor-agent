@@ -1,5 +1,7 @@
 # Receipt Auditor
 
+Repository: https://github.com/kar4mveer/Receipt-Auditor-agent (repo name: receipt-auditor-agent)
+
 ## What it does
 
 Receipt Auditor reads receipt images through Codex, checks whether the amounts reconcile, and exports expense records.
