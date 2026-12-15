@@ -39,6 +39,7 @@ This pack separates verified local observations, user-reported observations, and
 3. **Build — complete.** Amount checks, Codex image wrapper, folder processing, CSV/Excel exports, review hints, and Streamlit UI are present.
 4. **Test — complete locally.** Deterministic pytest coverage is present; the latest recorded local run passed 64 tests.
 5. **Debug — complete for observed defects.** Retry preservation, category/vendor fallbacks, UI state, spend bars, non-finite values, CSV injection, and tax-inclusive review math were addressed.
+   - README simplification broke test_receipt_auditor_rename_contract; GitHub Actions run #5 went red and local pytest showed the same failure; fixed by restoring the repo-name line in README (commit 6b5ddc7), test unchanged.
 6. **Review — complete locally.** `QA_REPORT.md` records the defect audit, fixes, residual risks, and evidence boundaries.
 7. **Release — local runnable release complete; hosted release not performed.** Setup, dependencies, localhost command, safety boundaries, and Windows workflow are documented in `README.md`. No public URL is claimed.
 8. **Automate — workflow present; execution not independently observed.** `.github/workflows/tests.yml` runs pytest on Windows for every push.
